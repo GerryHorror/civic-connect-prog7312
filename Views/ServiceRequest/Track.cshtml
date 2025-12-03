@@ -1,0 +1,484 @@
+@model CivicConnect.Models.ViewModels.ServiceRequests.ServiceRequestTrackVm
+@{
+    ViewData["Title"] = $"Track Request - {Model.ReferenceCode}";
+}
+
+<!-- Header Card -->
+<div class="sr-header-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="flex-grow-1">
+            <p class="text-uppercase small fw-semibold opacity-90 mb-1">Workflow Tracking</p>
+            <h1>@Model.ReferenceCode</h1>
+            <div class="d-flex align-items-center gap-2 mt-2">
+                <span class="badge bg-light text-dark" id="lastUpdated">
+                    <i class="fas fa-clock me-1"></i> Just now
+                </span>
+                <span class="badge bg-success pulse" id="liveIndicator">
+                    <i class="fas fa-circle" style="font-size: 0.5rem;"></i> Live
+                </span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" id="refreshBtn" title="Refresh workflow data">
+                <i class="fas fa-sync-alt" id="refreshIcon"></i>
+            </button>
+            <a asp-action="Details" asp-route-id="@Model.RequestId" class="btn btn-light btn-lg shadow-sm">
+                <i class="fas fa-info-circle" aria-hidden="true" style="color: #ffffff;"></i> View Details
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- View Toggle -->
+<div class="sr-detail-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h6 class="mb-1">
+                <i class="fas fa-eye me-2"></i>
+                <span id="viewModeLabel">Citizen View</span>
+            </h6>
+            <small class="text-muted" id="viewModeDescription">Simple, easy-to-understand status tracking</small>
+        </div>
+        <div class="sr-view-toggle" role="group" aria-label="View mode toggle">
+            <button type="button" id="citizenViewBtn" class="active">
+                <i class="fas fa-user me-1"></i> Citizen
+            </button>
+            <button type="button" id="technicalViewBtn">
+                <i class="fas fa-code me-1"></i> Technical
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Algorithm Indicator (Technical View Only) -->
+<div class="sr-algo-card mb-3 technical-only" role="alert" style="display: none;">
+    <div class="d-flex align-items-center gap-3">
+        <div class="sr-algo-icon">
+            <i class="fas fa-brain"></i>
+        </div>
+        <div>
+            <h6 class="mb-1 fw-bold">Algorithms in Action</h6>
+            <p class="mb-0 small text-muted">
+                Breadth-First Search (BFS) for workflow traversal + Kruskal's Algorithm for Minimum Spanning Tree (MST)
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Current Status - Citizen View -->
+<div class="citizen-only">
+    <div class="sr-detail-card">
+        <div class="text-center mb-4">
+            <h4 class="mb-3">
+                <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                Where is your request now?
+            </h4>
+            <div class="display-6 fw-bold text-primary mb-2">@Model.CurrentStatus</div>
+            <p class="text-muted mb-0">@Model.HeapPriorityExplanation</p>
+        </div>
+
+        @{
+            var statusProgress = Model.CurrentStatus switch
+            {
+                "New" => 10,
+                "Received" => 25,
+                "In Progress" => 50,
+                "Pending" => 65,
+                "On Hold" => 40,
+                "Resolved" => 85,
+                "Closed" => 100,
+                _ => 0
+            };
+        }
+
+        <div class="sr-progress-container">
+            <div class="sr-progress-label">
+                <span>Progress</span>
+                <span class="fw-bold">@statusProgress%</span>
+            </div>
+            <div class="sr-progress-bar">
+                <div class="sr-progress-bar-fill" style="width: @statusProgress%"
+                     role="progressbar" aria-valuenow="@statusProgress" aria-valuemin="0" aria-valuemax="100">
+                </div>
+            </div>
+        </div>
+
+        <div class="sr-next-steps">
+            <h5>
+                <i class="fas fa-arrow-right"></i>
+                What happens next?
+            </h5>
+            <p>
+                @switch (Model.CurrentStatus)
+                {
+                    case "New":
+                        <text>Your request has been submitted and is awaiting review by our team.</text>
+                        break;
+                    case "Received":
+                        <text>We've received your request and it's being assigned to the appropriate department.</text>
+                        break;
+                    case "In Progress":
+                        <text>Our team is actively working on resolving your issue.</text>
+                        break;
+                    case "Pending":
+                        <text>We're waiting for additional information or resources to continue.</text>
+                        break;
+                    case "On Hold":
+                        <text>Your request is temporarily paused. We'll resume work as soon as possible.</text>
+                        break;
+                    case "Resolved":
+                        <text>The issue has been resolved! We're just completing final checks.</text>
+                        break;
+                    case "Closed":
+                        <text>Your request has been completed and closed. Thank you for using our service.</text>
+                        break;
+                    default:
+                        <text>Your request is being processed by our team.</text>
+                        break;
+                }
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Current Status - Technical View -->
+<div class="sr-algo-card mb-4 technical-only" style="display: none;">
+    <div class="d-flex align-items-center gap-3">
+        <div class="sr-algo-icon">
+            <i class="fas fa-flag-checkered"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h6 class="mb-1 fw-bold">Current Status</h6>
+            <p class="mb-0 small text-muted">
+                <strong>@Model.CurrentStatus</strong> — @Model.HeapPriorityExplanation
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Related Issues - Citizen View -->
+<div class="citizen-only">
+    @if (Model.OptimizationNodes.Any())
+    {
+        <div class="sr-related-section">
+            <h4>
+                <i class="fas fa-map-marked-alt me-2"></i>
+                Related Issues in Your Area
+            </h4>
+            <p class="text-muted small mb-3">
+                We found <strong>@Model.OptimizationNodes.Count</strong> other service requests in the same category
+                near your location. Our team coordinates these to work efficiently.
+            </p>
+            <div class="list-group">
+                @foreach (var node in Model.OptimizationNodes.Take(5))
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-map-pin text-primary me-3"></i>
+                            <span>@node</span>
+                        </div>
+                    </div>
+                }
+                @if (Model.OptimizationNodes.Count > 5)
+                {
+                    <div class="list-group-item text-muted text-center small">
+                        <i class="fas fa-ellipsis-h me-1"></i>
+                        And @(Model.OptimizationNodes.Count - 5) more related requests
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="empty-related-issues">
+            <i class="fas fa-map-marked-alt"></i>
+            <p class="mb-2"><strong>No related issues nearby yet</strong></p>
+            <p class="small mb-0">As more service requests are reported in this category, they'll appear here to help coordinate efficient resolution.</p>
+        </div>
+    }
+</div>
+
+<!-- Algorithm Visualisation Grid - Technical View -->
+<div class="sr-track-layout technical-only" style="display: none;">
+    <!-- BFS Traversal -->
+    <div class="sr-detail-card">
+        <h5 class="sr-detail-title mb-4">
+            <i class="fas fa-project-diagram me-2" aria-hidden="true"></i> BFS Traversal Route
+        </h5>
+        <p class="text-muted small mb-3">
+            Breadth-First Search showing reachable workflow states from current status.
+            Time complexity: <strong>O(V + E)</strong>
+        </p>
+        @if (Model.TraversalRoute.Any())
+        {
+            <div class="sr-bfs-route">
+                @for (int i = 0; i < Model.TraversalRoute.Count; i++)
+                {
+                    var step = Model.TraversalRoute[i];
+                    var isFirst = i == 0;
+                    var isLast = i == Model.TraversalRoute.Count - 1;
+
+                    <div class="sr-route-step @(isFirst ? "is-current" : "")">
+                        <div class="sr-route-number">@(i + 1)</div>
+                        <div class="sr-route-content">
+                            <div class="fw-semibold">@step</div>
+                            <div class="small text-muted">
+                                @if (isFirst)
+                                {
+                                    <span class="badge badge-primary-custom">Current</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-muted">Visited</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!isLast)
+                    {
+                        <div class="sr-route-arrow">
+                            <i class="fas fa-arrow-down"></i>
+                        </div>
+                    }
+                }
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-info mb-0">
+                <i class="fas fa-info-circle me-2" aria-hidden="true"></i>
+                No traversal data available for this request.
+            </div>
+        }
+    </div>
+
+    <!-- MST Edges -->
+    <div class="sr-detail-card">
+        <h5 class="sr-detail-title mb-4">
+            <i class="fas fa-sitemap me-2" aria-hidden="true"></i> Minimum Spanning Tree (Related Issues)
+        </h5>
+        <p class="text-muted small mb-3">
+            Kruskal's algorithm links nearby requests in <strong>@Model.OptimizationNodes.Count</strong> related nodes (same category) to minimise travel/effort cost.
+        </p>
+        @if (Model.OptimizationNodes.Any())
+        {
+            <div class="alert alert-light border mb-3">
+                <i class="fas fa-project-diagram me-2" aria-hidden="true"></i>
+                <strong>Minimum Spanning Tree Result:</strong>
+                Total cost = <strong>@Model.OptimizationTotalCost</strong> (Kruskal's Algorithm)
+            </div>
+            <div class="mb-3">
+                <h6 class="fw-semibold small text-uppercase text-muted mb-2">Included Nodes</h6>
+                <ul class="list-unstyled mb-0 sr-mst-nodes">
+                    @foreach (var node in Model.OptimizationNodes)
+                    {
+                        <li class="d-flex align-items-center gap-2 mb-1">
+                            <i class="fas fa-circle text-primary" style="font-size:0.5rem;"></i>
+                            <span>@node</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (Model.MstEdges.Any())
+        {
+            <div class="sr-mst-list">
+                @foreach (var edge in Model.MstEdges)
+                {
+                    <div class="sr-mst-edge">
+                        <div class="sr-mst-edge-content">
+                            <i class="fas fa-link me-2" aria-hidden="true"></i>
+                            <span>@edge</span>
+                        </div>
+                        <div class="sr-mst-edge-icon">
+                            <i class="fas fa-code-branch"></i>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="mt-3 p-3" style="background: rgba(58, 102, 141, 0.05); border-radius: 0.5rem;">
+                <small class="text-muted">
+                    <i class="fas fa-lightbulb me-1" aria-hidden="true"></i>
+                    <strong>Total MST edges:</strong> @Model.MstEdges.Count
+                    — Represents minimum-cost connections between related service requests
+                </small>
+            </div>
+        }
+        else
+        {
+            <div class="empty-related-issues">
+                <i class="fas fa-map-marked-alt"></i>
+                <p class="mb-2"><strong>No related issues nearby yet</strong></p>
+                <p class="small mb-0">As more service requests are reported in this category, they'll appear here to help coordinate efficient resolution.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Algorithm Explanation - Technical View Only -->
+<div class="sr-detail-card technical-only" style="display: none;">
+    <h5 class="sr-detail-title mb-3">
+        <i class="fas fa-book me-2" aria-hidden="true"></i> Algorithm Explanation
+    </h5>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <h6 class="text-primary mb-2">Breadth-First Search (BFS)</h6>
+            <p class="small mb-0">
+                BFS explores the workflow graph level-by-level from the current status,
+                showing all reachable states. It uses a queue to maintain visitation order
+                and a hash set to prevent cycles. This demonstrates the shortest path through
+                the workflow states in terms of number of transitions.
+            </p>
+        </div>
+        <div class="col-md-6">
+            <h6 class="text-primary mb-2">Kruskal's Minimum Spanning Tree</h6>
+            <p class="small mb-0">
+                Kruskal's algorithm finds the minimum-cost edges that connect all workflow states.
+                It uses a greedy approach, sorting edges by weight and using Union-Find (Disjoint Set)
+                with path compression for cycle detection. This represents the most efficient workflow structure.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div class="d-flex gap-2">
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Back to Status
+    </a>
+    <a asp-action="Details" asp-route-id="@Model.RequestId" class="btn btn-primary">
+        <i class="fas fa-info-circle me-1" aria-hidden="true" style="color: #ffffff;"></i> View Details
+    </a>
+</div>
+
+<!-- Data Structures Footer - Technical View Only -->
+<footer class="mt-4 pt-3 border-top technical-only" style="display: none;">
+    <div class="text-center text-muted small">
+        <i class="fas fa-database me-2"></i>
+        <strong>Data Structures Used:</strong> Graph (Adjacency List) | Breadth-First Search (BFS) | Kruskal's MST with Union-Find
+    </div>
+</footer>
+
+@section Scripts {
+<script src="~/js/service-requests.js" asp-append-version="true" defer></script>
+<script>
+    const requestId = '@Model.RequestId';
+    let lastUpdate = Date.now();
+    let pollingInterval;
+
+    // Update the last updated timestamp
+    function updateTimestamp() {
+        const elapsed = Math.floor((Date.now() - lastUpdate) / 1000);
+        let text = 'Just now';
+
+        if (elapsed >= 60) {
+            const minutes = Math.floor(elapsed / 60);
+            text = `${minutes}m ago`;
+        } else if (elapsed > 5) {
+            text = `${elapsed}s ago`;
+        }
+
+        document.getElementById('lastUpdated').innerHTML =
+            `<i class="fas fa-clock me-1"></i> ${text}`;
+    }
+
+    // Fetch fresh data from server
+    async function refreshData() {
+        const refreshIcon = document.getElementById('refreshIcon');
+        refreshIcon.classList.add('fa-spin');
+
+        try {
+            const response = await fetch(`/ServiceRequest/Track/${requestId}`, {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await response.json();
+
+            // Update current status
+            const statusElement = document.querySelector('.sr-algo-card .flex-grow-1 p');
+            if (statusElement) {
+                statusElement.innerHTML = `<strong>${data.currentStatus}</strong> — ${data.heapPriorityExplanation}`;
+            }
+
+            // Update BFS traversal route if changed
+            if (data.traversalRoute && data.traversalRoute.length > 0) {
+                const routeContainer = document.querySelector('.sr-bfs-route');
+                if (routeContainer) {
+                    routeContainer.innerHTML = data.traversalRoute.map((step, i) => {
+                        const isFirst = i === 0;
+                        const isLast = i === data.traversalRoute.length - 1;
+                        return `
+                            <div class="sr-route-step ${isFirst ? 'is-current' : ''}">
+                                <div class="sr-route-number">${i + 1}</div>
+                                <div class="sr-route-content">
+                                    <div class="fw-semibold">${step}</div>
+                                    <div class="small text-muted">
+                                        ${isFirst ? '<span class="badge text-bg-primary">Current</span>' : '<span class="badge badge-muted">Visited</span>'}
+                                    </div>
+                                </div>
+                            </div>
+                            ${!isLast ? '<div class="sr-route-arrow"><i class="fas fa-arrow-down"></i></div>' : ''}
+                        `;
+                    }).join('');
+                }
+            }
+
+            // Update MST edges if changed
+            if (data.mstEdges && data.mstEdges.length > 0) {
+                const mstContainer = document.querySelector('.sr-mst-list');
+                if (mstContainer) {
+                    mstContainer.innerHTML = data.mstEdges.map(edge => `
+                        <div class="sr-mst-edge">
+                            <div class="sr-mst-edge-content">
+                                <i class="fas fa-link me-2" aria-hidden="true"></i>
+                                <span>${edge}</span>
+                            </div>
+                            <div class="sr-mst-edge-icon">
+                                <i class="fas fa-code-branch"></i>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    // Update total count
+                    const countElement = document.querySelector('.sr-mst-list').nextElementSibling;
+                    if (countElement) {
+                        countElement.innerHTML = `
+                            <small class="text-muted">
+                                <i class="fas fa-lightbulb me-1" aria-hidden="true"></i>
+                                <strong>Total MST edges:</strong> ${data.mstEdges.length}
+                                — Represents minimum-cost connections between all workflow states
+                            </small>
+                        `;
+                    }
+                }
+            }
+
+            lastUpdate = Date.now();
+            updateTimestamp();
+
+        } catch (error) {
+            console.error('Failed to refresh data:', error);
+            document.getElementById('liveIndicator').className = 'badge bg-warning text-dark';
+            document.getElementById('liveIndicator').innerHTML =
+                '<i class="fas fa-exclamation-triangle" style="font-size: 0.5rem;"></i> Offline';
+        } finally {
+            refreshIcon.classList.remove('fa-spin');
+        }
+    }
+
+    // Manual refresh button
+    document.getElementById('refreshBtn').addEventListener('click', refreshData);
+
+    // Start auto-polling every 5 seconds
+    pollingInterval = setInterval(refreshData, 5000);
+
+    // Update timestamp every second
+    setInterval(updateTimestamp, 1000);
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+        if (pollingInterval) clearInterval(pollingInterval);
+    });
+</script>
+}

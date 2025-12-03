@@ -1,0 +1,235 @@
+@{
+    ViewData["Title"] = "Login";
+    ViewData["BodyClass"] = "auth-bg";
+}
+
+<div class="auth-center">
+  <div class="auth-card-wrap mx-auto">
+    <div class="card shadow-sm auth-card p-4">
+      <div class="text-center mb-4">
+        <h1 class="h3 fw-bold mb-2">Welcome Back</h1>
+        <p class="text-muted small">Sign in to your CivicConnect account</p>
+      </div>
+
+      <div id="errorAlert" class="alert alert-danger d-flex align-items-center small mb-3 @(ViewBag.Error == null ? "d-none" : "")" role="alert">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="me-2 flex-shrink-0" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>
+        </svg>
+        <span id="errorText">@(ViewBag.Error ?? "Invalid username or password.")</span>
+        <button type="button" class="btn-close btn-close-sm ms-auto" aria-label="Close error" onclick="document.getElementById('errorAlert').classList.add('d-none')"></button>
+      </div>
+
+      <form id="loginForm" method="post" asp-action="Login" novalidate>
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="userName">Username</label>
+          <div class="input-group cc-input">
+            <span class="input-group-text">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1H3Zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+              </svg>
+            </span>
+            <input
+              id="userName"
+              name="userName"
+              class="form-control"
+              placeholder="Enter your username"
+              autocomplete="username"
+              required
+              aria-describedby="userNameError"
+              aria-invalid="false" />
+          </div>
+          <div id="userNameError" class="invalid-feedback d-none">Please enter your username</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="password">Password</label>
+          <div class="input-group cc-input">
+            <span class="input-group-text">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 1a3 3 0 0 0-3 3v2H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-1V4a3 3 0 0 0-3-3m-2 5V4a2 2 0 1 1 4 0v2z"/>
+              </svg>
+            </span>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              class="form-control"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+              minlength="6"
+              aria-describedby="passwordError capsHint"
+              aria-invalid="false" />
+            <button id="togglePwd" class="btn btn-outline-secondary cc-show" type="button" aria-label="Toggle password visibility">
+              <span class="visually-hidden">Show password</span>
+              <span aria-hidden="true">Show</span>
+            </button>
+          </div>
+          <div id="capsHint" class="form-text text-warning d-none">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" class="me-1" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M7.938 2.016A.13.13 0 0 1 8.002 2a.13.13 0 0 1 .063.016.146.146 0 0 1 .054.057l6.857 11.667c.036.06.035.124.002.183a.163.163 0 0 1-.054.06.116.116 0 0 1-.066.017H1.146a.115.115 0 0 1-.066-.017.163.163 0 0 1-.054-.06.176.176 0 0 1 .002-.183L7.884 2.073a.147.147 0 0 1 .054-.057zm1.044-.45a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566z"/>
+            </svg>
+            Caps Lock is on
+          </div>
+          <div id="passwordError" class="invalid-feedback d-none">Password must be at least 6 characters</div>
+        </div>
+
+        <div class="mb-3 form-check">
+          <input type="checkbox" class="form-check-input" id="rememberMe" name="rememberMe">
+          <label class="form-check-label small" for="rememberMe">
+            Remember me on this device
+          </label>
+        </div>
+
+        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+        <button class="btn cc-btn-primary w-100 mt-2 fw-semibold" type="submit">
+          <span class="btn-text">Sign In</span>
+          <span class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+        </button>
+
+        <div class="text-center mt-3">
+          <a asp-action="Register" class="text-decoration-none">Don't have an account? <strong>Sign up</strong></a>
+        </div>
+      </form>
+    </div>
+
+    <div class="text-center mt-3">
+      <p class="text-white-50 small mb-0">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" class="me-1" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+        </svg>
+        Your connection is secure and encrypted
+      </p>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<style>
+  @@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+    20%, 40%, 60%, 80% { transform: translateX(5px); }
+  }
+  .shake-animation {
+    animation: shake 0.5s;
+  }
+  .alert-danger {
+    border-left: 4px solid #dc3545;
+  }
+</style>
+<script>
+  (() => {
+    const pwd = document.querySelector('#password');
+    const userName = document.querySelector('#userName');
+    const caps = document.querySelector('#capsHint');
+    const tog = document.querySelector('#togglePwd');
+    const form = document.querySelector('#loginForm');
+    const errorAlert = document.querySelector('#errorAlert');
+
+    // Animate error alert on page load if present
+    if (errorAlert && !errorAlert.classList.contains('d-none')) {
+      errorAlert.classList.add('shake-animation');
+      errorAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Form validation
+    const validateField = (field, errorId, validationFn) => {
+      const errorEl = document.querySelector(`#${errorId}`);
+      if (validationFn(field.value)) {
+        field.classList.remove('is-invalid');
+        field.setAttribute('aria-invalid', 'false');
+        errorEl?.classList.add('d-none');
+        return true;
+      } else {
+        field.classList.add('is-invalid');
+        field.setAttribute('aria-invalid', 'true');
+        errorEl?.classList.remove('d-none');
+        return false;
+      }
+    };
+
+    // Real-time validation on blur
+    userName?.addEventListener('blur', () => {
+      validateField(userName, 'userNameError', val => val.trim().length > 0);
+    });
+
+    pwd?.addEventListener('blur', () => {
+      validateField(pwd, 'passwordError', val => val.length >= 6);
+    });
+
+    // Clear validation on input
+    [userName, pwd].forEach(field => {
+      field?.addEventListener('input', () => {
+        if (field.classList.contains('is-invalid')) {
+          field.classList.remove('is-invalid');
+          field.setAttribute('aria-invalid', 'false');
+          const errorId = field.id + 'Error';
+          document.querySelector(`#${errorId}`)?.classList.add('d-none');
+        }
+      });
+    });
+
+    // Caps Lock detection
+    pwd?.addEventListener('keyup', e => {
+      if (e.getModifierState && e.getModifierState('CapsLock')) {
+        caps?.classList.remove('d-none');
+      } else {
+        caps?.classList.add('d-none');
+      }
+    });
+
+    // Password visibility toggle
+    tog?.addEventListener('click', () => {
+      const show = pwd.type === 'text';
+      pwd.type = show ? 'password' : 'text';
+      const btnText = tog.querySelector('[aria-hidden="true"]');
+      const srText = tog.querySelector('.visually-hidden');
+      if (show) {
+        btnText.textContent = 'Show';
+        srText.textContent = 'Show password';
+        tog.setAttribute('aria-pressed', 'false');
+      } else {
+        btnText.textContent = 'Hide';
+        srText.textContent = 'Hide password';
+        tog.setAttribute('aria-pressed', 'true');
+      }
+    });
+
+    // Form submission with validation
+    form?.addEventListener('submit', e => {
+      // Hide any existing errors
+      errorAlert?.classList.add('d-none');
+
+      const userNameValid = validateField(userName, 'userNameError', val => val.trim().length > 0);
+      const pwdValid = validateField(pwd, 'passwordError', val => val.length >= 6);
+
+      if (!userNameValid || !pwdValid) {
+        e.preventDefault();
+        // Focus first invalid field
+        if (!userNameValid) userName.focus();
+        else if (!pwdValid) pwd.focus();
+        return;
+      }
+
+      // Show loading state
+      const btn = form.querySelector('button[type="submit"]');
+      const btnText = btn?.querySelector('.btn-text');
+      const spinner = btn?.querySelector('.spinner-border');
+      if (btn) {
+        btn.disabled = true;
+        btnText.textContent = 'Signing in';
+        spinner?.classList.remove('d-none');
+      }
+    });
+
+    // Auto-focus username field on page load (but only if no error)
+    if (errorAlert?.classList.contains('d-none')) {
+      userName?.focus();
+    }
+  })();
+</script>
+}

@@ -1,0 +1,296 @@
+@model CivicConnect.Models.ViewModels.ServiceRequests.ServiceRequestListVm
+@{
+    ViewData["Title"] = "Service Request Status";
+}
+
+<!-- Header Card -->
+<div class="sr-header-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1>Service Request Status</h1>
+            <p class="lead mb-0">Track municipal service requests with algorithmic insights.</p>
+        </div>
+        <div class="d-flex flex-column align-items-end gap-2">
+            <span class="badge bg-light text-dark px-3 py-2">
+                <i class="fas fa-project-diagram me-1" aria-hidden="true"></i>
+                BST + Heap + Graph
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Algorithm Insight Cards -->
+<div class="alert alert-info mb-3" role="alert">
+    <div class="d-flex align-items-center">
+        <i class="fas fa-info-circle me-2"></i>
+        <div>
+            <strong>Algorithms Used:</strong> Binary Search Tree (BST) for chronological sorting + Binary Heap for priority ranking
+        </div>
+    </div>
+</div>
+
+<div class="sr-algo-card mb-4">
+    <div class="d-flex align-items-center gap-3">
+        <div class="sr-algo-icon">
+            <i class="fas fa-code-branch"></i>
+        </div>
+        <div class="flex-grow-1">
+            <h6 class="mb-1 fw-bold">Binary Search Tree Traversal</h6>
+            <p class="mb-0 small text-muted">In-order chronological sequence: <strong>@Model.TreeTraversalSummary</strong></p>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+@{
+    var totalRequests = Model.Requests.Count;
+    var criticalCount = Model.Requests.Count(r => r.PriorityLabel == "Critical");
+    var resolvedCount = Model.Requests.Count(r => r.Status == "Resolved" || r.Status == "Archived");
+}
+<div class="sr-stats-grid">
+    <div class="sr-stat-card total">
+        <div class="sr-stat-label">Total Requests</div>
+        <div class="sr-stat-value">@totalRequests</div>
+        <div class="sr-stat-subtext">
+            @if (totalRequests == 0)
+            {
+                <span>No requests yet</span>
+            }
+            else
+            {
+                <span>Across all categories</span>
+            }
+        </div>
+        <div class="sr-stat-icon" aria-hidden="true">
+            <i class="fas fa-clipboard-list"></i>
+        </div>
+    </div>
+    <div class="sr-stat-card priority">
+        <div class="sr-stat-label">Critical Priority</div>
+        <div class="sr-stat-value">@criticalCount</div>
+        <div class="sr-stat-subtext">
+            <span>Heap rank 1-@criticalCount</span>
+        </div>
+        <div class="sr-stat-icon" aria-hidden="true">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+    </div>
+    <div class="sr-stat-card resolved">
+        <div class="sr-stat-label">Resolved</div>
+        <div class="sr-stat-value">@resolvedCount</div>
+        <div class="sr-stat-subtext">
+            @if (resolvedCount == 0)
+            {
+                <span>No resolutions yet</span>
+            }
+            else
+            {
+                <span>@((totalRequests > 0 ? Math.Round(resolvedCount * 100.0 / totalRequests) : 0))% complete</span>
+            }
+        </div>
+        <div class="sr-stat-icon" aria-hidden="true">
+            <i class="fas fa-check-circle"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="sr-filter-section">
+    <h3 id="filter-heading">Filter Requests</h3>
+    <form asp-action="Index" method="get" class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label" for="category">
+                <i class="fas fa-tag me-1" aria-hidden="true"></i> Category
+            </label>
+            <select class="form-select" id="category" name="category" aria-label="Filter by category">
+                <option value="">All Categories</option>
+                @foreach (var category in Model.AvailableCategories)
+                {
+                    <option value="@category" selected="@(category == Model.SelectedCategory ? "selected" : null)">
+                        @category
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="status">
+                <i class="fas fa-info-circle me-1" aria-hidden="true"></i> Status
+            </label>
+            <select class="form-select" id="status" name="status" aria-label="Filter by status">
+                <option value="">All Statuses</option>
+                @foreach (var status in Model.AvailableStatuses)
+                {
+                    <option value="@status" selected="@(status == Model.SelectedStatus ? "selected" : null)">
+                        @status
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4 align-self-end d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+                <i class="fas fa-filter me-1" aria-hidden="true" style="color: #ffffff;"></i> Apply
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="fas fa-times" aria-hidden="true"></i> Reset
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Empty State or Requests Grid -->
+@if (!Model.Requests.Any())
+{
+    <div class="sr-empty-state">
+        <div class="sr-empty-icon" aria-hidden="true">
+            <i class="fas fa-inbox"></i>
+        </div>
+        <h2>No Service Requests Found</h2>
+        <p class="text-muted">No service requests match your current filters. Try adjusting your search criteria.</p>
+        @if (!string.IsNullOrEmpty(Model.SelectedCategory) || !string.IsNullOrEmpty(Model.SelectedStatus))
+        {
+            <a asp-action="Index" class="btn btn-primary mt-3">
+                <i class="fas fa-times me-1" aria-hidden="true" style="color: #ffffff;"></i> Clear Filters
+            </a>
+        }
+    </div>
+}
+else
+{
+    <div class="sr-table-card">
+        <div class="sr-table-header">
+            <h2>Service Requests</h2>
+            <div class="sr-results-count">
+                Showing <strong>@Model.Requests.Count</strong> request@(Model.Requests.Count != 1 ? "s" : "")
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-modern align-middle">
+                <thead>
+                    <tr>
+                        <th style="min-width:140px;">
+                            <i class="fas fa-hashtag me-1" aria-hidden="true"></i> Reference
+                        </th>
+                        <th>
+                            <i class="fas fa-tag me-1" aria-hidden="true"></i> Category
+                        </th>
+                        <th>
+                            <i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i> Priority
+                        </th>
+                        <th>
+                            <i class="fas fa-info-circle me-1" aria-hidden="true"></i> Status
+                        </th>
+                        <th style="min-width:160px;">
+                            <i class="fas fa-calendar-alt me-1" aria-hidden="true"></i> Created
+                        </th>
+                        <th style="min-width:200px;">
+                            <i class="fas fa-sort-amount-down me-1" aria-hidden="true"></i> Heap Rank
+                        </th>
+                        <th style="min-width:140px;">
+                            Actions
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var request in Model.Requests)
+                {
+                    // Simplified priority class mapping
+                    string priorityClass;
+                    string priorityBgColor;
+                    string priorityTextColor;
+
+                    switch (request.PriorityLabel)
+                    {
+                        case "Critical":
+                        case "High":
+                            priorityClass = "badge";
+                            priorityBgColor = "background-color: #dc3545;";
+                            priorityTextColor = "color: white;";
+                            break;
+                        case "Medium":
+                            priorityClass = "badge";
+                            priorityBgColor = "background-color: #ffc107;";
+                            priorityTextColor = "color: black;";
+                            break;
+                        default:
+                            priorityClass = "badge";
+                            priorityBgColor = "background-color: #6c757d;";
+                            priorityTextColor = "color: white;";
+                            break;
+                    }
+
+                    // Simplified status class mapping
+                    string statusClass;
+                    string statusBgColor;
+                    string statusTextColor;
+
+                    switch (request.Status)
+                    {
+                        case "Resolved":
+                        case "Archived":
+                            statusClass = "badge";
+                            statusBgColor = "background-color: #198754;";
+                            statusTextColor = "color: white;";
+                            break;
+                        case "In Progress":
+                        case "Pending Review":
+                            statusClass = "badge";
+                            statusBgColor = "background-color: #0d6efd;";
+                            statusTextColor = "color: white;";
+                            break;
+                        case "Received":
+                            statusClass = "badge";
+                            statusBgColor = "background-color: #0dcaf0;";
+                            statusTextColor = "color: black;";
+                            break;
+                        case "New":
+                            statusClass = "badge";
+                            statusBgColor = "background-color: #6c757d;";
+                            statusTextColor = "color: white;";
+                            break;
+                        default:
+                            statusClass = "badge";
+                            statusBgColor = "background-color: #6c757d;";
+                            statusTextColor = "color: white;";
+                            break;
+                    }
+
+                    <tr>
+                        <td class="fw-semibold">@request.ReferenceCode</td>
+                        <td><span class="badge bg-body-secondary text-dark">@request.Category</span></td>
+                        <td>
+                            <span class="@priorityClass" style="@priorityBgColor @priorityTextColor font-weight: 600; padding: 0.25rem 0.5rem; border-radius: 0.25rem;">
+                                @request.PriorityLabel
+                            </span>
+                        </td>
+                        <td>
+                            <span class="@statusClass" style="@statusBgColor @statusTextColor font-weight: 600; padding: 0.25rem 0.5rem; border-radius: 0.25rem;">
+                                @request.Status
+                            </span>
+                        </td>
+                        <td class="text-nowrap">@request.DateCreated.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="small text-muted">@request.HeapRankExplanation</td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a asp-action="Details" asp-route-id="@request.RequestId" class="btn btn-outline-primary btn-sm" title="View details">
+                                    <i class="fas fa-eye" aria-hidden="true"></i> Details
+                                </a>
+                                <a asp-action="Track" asp-route-id="@request.RequestId" class="btn btn-primary btn-sm" title="Track workflow">
+                                    <i class="fas fa-project-diagram" aria-hidden="true" style="color: #ffffff;"></i> Track
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Data Structures Footer -->
+<footer class="mt-4 pt-3 border-top">
+    <div class="text-center text-muted small">
+        <i class="fas fa-database me-2"></i>
+        <strong>Data Structures Used:</strong> Binary Search Tree (BST) | Binary Heap | Graph | Minimum Spanning Tree (MST)
+    </div>
+</footer>

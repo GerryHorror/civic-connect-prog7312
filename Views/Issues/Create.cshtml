@@ -1,0 +1,94 @@
+@model CivicConnect.Models.ViewModels.Issues.IssueCreateVm
+@{
+    ViewData["Title"] = "Report Issue";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/issue-create.css" asp-append-version="true" />
+}
+
+<h1 class="mb-2">Report an Issue</h1>
+
+<!-- Engagement: step strip + completion bar -->
+<div class="cc-stepper" role="group" aria-label="Report progress" id="stepper">
+    <div class="cc-step is-active" data-step="1"><span class="dot">1</span><span class="label">Location</span></div>
+    <div class="cc-rail"></div>
+    <div class="cc-step" data-step="2"><span class="dot">2</span><span class="label">Details</span></div>
+    <div class="cc-rail"></div>
+    <div class="cc-step" data-step="3"><span class="dot">3</span><span class="label">Attach & Submit</span></div>
+</div>
+<div class="cc-progress mb-3">
+    <div class="progress">
+        <div class="progress-bar" id="createProgress" role="progressbar"
+             style="width:0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+    </div>
+    <div class="small text-muted mt-1" id="progressLabel">Completion: 0%</div>
+</div>
+
+<form asp-action="Create" asp-controller="Issues" method="post" enctype="multipart/form-data" class="row g-3" id="issueCreateForm" novalidate>
+    @Html.AntiForgeryToken()
+
+    <div class="col-12">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-1"></div>
+    </div>
+
+    <div class="col-12">
+        <div class="form-group">
+            <label asp-for="Location" class="form-label"></label>
+            <input asp-for="Location" class="form-control"
+                   minlength="3" maxlength="200"
+                   autocomplete="street-address"
+                   placeholder="e.g., 123 Main Rd, Ward 7 or nearest landmark"
+                   aria-describedby="locationHelp locationCount" />
+            <div id="locationHelp" class="form-text">Be specific (street or nearest landmark). Max 200 characters.</div>
+            <div id="locationCount" class="form-text"></div>
+            <span asp-validation-for="Location" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="form-group">
+            <label asp-for="Category" class="form-label"></label>
+            <select asp-for="Category" class="form-select" asp-items="Model.CategoryOptions" aria-describedby="categoryHelp">
+                <option value="">Select a category...</option>
+            </select>
+            <div id="categoryHelp" class="form-text">Choose the best fit.</div>
+            <span asp-validation-for="Category" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="form-group">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="4"
+                      minlength="10" maxlength="2000"
+                      placeholder="Describe the issue clearly, including severity and any safety concerns."
+                      aria-describedby="descriptionHelp descriptionCount"></textarea>
+            <div id="descriptionHelp" class="form-text">Helpful details speed up resolution. Max 2000 characters.</div>
+            <div id="descriptionCount" class="form-text"></div>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="form-group">
+            <label asp-for="File" class="form-label"></label>
+            <input asp-for="File" type="file" class="form-control"
+                   accept=".png,.jpg,.jpeg,.pdf"
+                   aria-describedby="fileHelp fileError" />
+            <div id="fileHelp" class="form-text">Optional. PNG, JPEG, or PDF. Max 5&nbsp;MB.</div>
+            <div id="fileError" class="text-danger small"></div>
+            <span asp-validation-for="File" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-primary" id="submitBtn">Submit</button>
+        <a asp-action="Index" asp-controller="Issues" class="btn btn-outline-secondary">My Issues</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/issue-create.js" asp-append-version="true"></script>
+}

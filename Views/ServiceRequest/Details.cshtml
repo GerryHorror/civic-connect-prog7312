@@ -1,0 +1,345 @@
+@model CivicConnect.Models.ViewModels.ServiceRequests.ServiceRequestDetailVm
+@{
+    ViewData["Title"] = $"Request Details - {Model.ReferenceCode}";
+}
+
+<!-- Header Card -->
+<div class="sr-header-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="flex-grow-1">
+            <p class="text-uppercase small fw-semibold opacity-90 mb-1">Request Details</p>
+            <h1>@Model.ReferenceCode</h1>
+            <div class="d-flex align-items-center gap-2 mt-2">
+                <span class="badge bg-light text-dark" id="lastUpdated">
+                    <i class="fas fa-clock me-1"></i> Just now
+                </span>
+                <span class="badge bg-success pulse" id="liveIndicator">
+                    <i class="fas fa-circle" style="font-size: 0.5rem;"></i> Live
+                </span>
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" id="refreshBtn" title="Refresh data">
+                <i class="fas fa-sync-alt" id="refreshIcon"></i>
+            </button>
+            <a asp-action="Track" asp-route-id="@Model.RequestId" class="btn btn-light btn-lg shadow-sm">
+                <i class="fas fa-project-diagram" aria-hidden="true" style="color: #ffffff;"></i> Track Workflow
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- View Toggle -->
+<div class="sr-detail-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h6 class="mb-1">
+                <i class="fas fa-eye me-2"></i>
+                <span id="viewModeLabel">Citizen View</span>
+            </h6>
+            <small class="text-muted" id="viewModeDescription">Simple, easy-to-understand request information</small>
+        </div>
+        <div class="sr-view-toggle" role="group" aria-label="View mode toggle">
+            <button type="button" id="citizenViewBtn" class="active">
+                <i class="fas fa-user me-1"></i> Citizen
+            </button>
+            <button type="button" id="technicalViewBtn">
+                <i class="fas fa-code me-1"></i> Technical
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Request Info - Citizen View -->
+<div class="citizen-only">
+    <div class="sr-detail-card">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="p-3 bg-cream rounded">
+                    <div class="small text-muted mb-1">Status</div>
+                    @{
+                        var statusClass = Model.Status switch
+                        {
+                            "Resolved" or "Archived" => "text-bg-success",
+                            "In Progress" or "Pending Review" => "text-bg-primary",
+                            "Received" => "text-bg-info",
+                            _ => "badge-neutral"
+                        };
+                    }
+                    <div class="h5 mb-0">
+                        <span class="badge @statusClass">@Model.Status</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-cream rounded">
+                    <div class="small text-muted mb-1">Priority</div>
+                    @{
+                        var priorityClass = Model.PriorityLabel switch
+                        {
+                            "Critical" or "High" => "badge-prio-high",
+                            "Medium" => "badge-prio-medium",
+                            _ => "badge-prio-low"
+                        };
+                    }
+                    <div class="h5 mb-0">
+                        <span class="badge @priorityClass">@Model.PriorityLabel</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-cream rounded">
+                    <div class="small text-muted mb-1">Category</div>
+                    <div class="fw-semibold">@Model.Category</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-cream rounded">
+                    <div class="small text-muted mb-1">Date Submitted</div>
+                    <div class="fw-semibold">@Model.DateCreated.ToLocalTime().ToString("MMM dd, yyyy")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Request Info Grid - Technical View -->
+<div class="sr-info-grid technical-only" style="display: none;">
+    <div class="sr-info-item">
+        <div class="sr-info-label">
+            <i class="fas fa-user me-1" aria-hidden="true"></i> Citizen
+        </div>
+        <div class="sr-info-value">@Model.CitizenName</div>
+    </div>
+    <div class="sr-info-item">
+        <div class="sr-info-label">
+            <i class="fas fa-tag me-1" aria-hidden="true"></i> Category
+        </div>
+        <div class="sr-info-value">
+            <span class="badge badge-muted">@Model.Category</span>
+        </div>
+    </div>
+    <div class="sr-info-item">
+        <div class="sr-info-label">
+            <i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i> Priority
+        </div>
+        <div class="sr-info-value">
+            <span class="badge @priorityClass">@Model.PriorityLabel</span>
+        </div>
+    </div>
+    <div class="sr-info-item">
+        <div class="sr-info-label">
+            <i class="fas fa-info-circle me-1" aria-hidden="true"></i> Status
+        </div>
+        <div class="sr-info-value">
+            <span class="badge @statusClass">@Model.Status</span>
+        </div>
+    </div>
+    <div class="sr-info-item">
+        <div class="sr-info-label">
+            <i class="fas fa-calendar-alt me-1" aria-hidden="true"></i> Created
+        </div>
+        <div class="sr-info-value">@Model.DateCreated.ToLocalTime().ToString("f")</div>
+    </div>
+    <div class="sr-info-item">
+        <div class="sr-info-label">
+            <i class="fas fa-hashtag me-1" aria-hidden="true"></i> Request ID
+        </div>
+        <div class="sr-info-value">
+            <code class="small">@Model.RequestId</code>
+        </div>
+    </div>
+</div>
+
+<!-- Description Section - Citizen View -->
+<div class="citizen-only">
+    <div class="sr-detail-card">
+        <h5 class="mb-3">
+            <i class="fas fa-file-alt text-primary me-2"></i>
+            Your Request
+        </h5>
+        <p class="mb-0">@Model.Description</p>
+    </div>
+</div>
+
+<!-- Description Section - Technical View -->
+<div class="sr-detail-card technical-only" style="display: none;">
+    <h5 class="sr-detail-title">
+        <i class="fas fa-file-alt me-2" aria-hidden="true"></i> Description
+    </h5>
+    <p class="mb-0">@Model.Description</p>
+</div>
+
+<!-- Recent Updates - Citizen View -->
+<div class="citizen-only">
+    @if (Model.History.Any())
+    {
+        <div class="sr-detail-card">
+            <h5 class="mb-3">
+                <i class="fas fa-clock text-primary me-2"></i>
+                Recent Updates
+            </h5>
+            @foreach (var entry in Model.History.Take(3))
+            {
+                <div class="p-3 mb-2 bg-cream rounded">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <strong class="text-primary">@entry.Status</strong>
+                        <small class="text-muted">@entry.Timestamp.ToLocalTime().ToString("MMM dd, h:mm tt")</small>
+                    </div>
+                    <p class="mb-0 small">@entry.Note</p>
+                </div>
+            }
+            @if (Model.History.Count > 3)
+            {
+                <div class="text-center mt-3">
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="ViewToggle.switchView('technical')">
+                        <i class="fas fa-history me-1"></i>
+                        View Full History
+                    </button>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- History Timeline - Technical View -->
+<div class="sr-detail-card technical-only" style="display: none;">
+    <h5 class="sr-detail-title mb-4">
+        <i class="fas fa-history me-2" aria-hidden="true"></i> History Timeline
+    </h5>
+    <ul class="sr-timeline">
+        @foreach (var entry in Model.History)
+        {
+            <li>
+                <div class="fw-semibold text-primary">@entry.Status</div>
+                <div class="text-muted small mb-1">
+                    <i class="fas fa-clock me-1" aria-hidden="true"></i>
+                    @entry.Timestamp.ToLocalTime().ToString("g")
+                </div>
+                <p class="mb-0">@entry.Note</p>
+            </li>
+        }
+    </ul>
+</div>
+
+<!-- Actions -->
+<div class="d-flex gap-2">
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Back to Status
+    </a>
+    <a asp-action="Track" asp-route-id="@Model.RequestId" class="btn btn-primary">
+        <i class="fas fa-project-diagram me-1" aria-hidden="true" style="color: #ffffff;"></i> Track Workflow
+    </a>
+</div>
+
+<!-- Data Structures Footer - Technical View Only -->
+<footer class="mt-4 pt-3 border-top technical-only" style="display: none;">
+    <div class="text-center text-muted small">
+        <i class="fas fa-database me-2"></i>
+        <strong>Data Structures Used:</strong> Service Request History (Linked List) | Status Workflow (Graph)
+    </div>
+</footer>
+
+@section Scripts {
+<script src="~/js/service-requests.js" asp-append-version="true" defer></script>
+<script>
+    const requestId = '@Model.RequestId';
+    let lastUpdate = Date.now();
+    let pollingInterval;
+
+    // Status badge color mapping
+    function getStatusClass(status) {
+        switch(status) {
+            case 'Resolved':
+            case 'Archived':
+                return 'text-bg-success';
+            case 'In Progress':
+            case 'Pending Review':
+                return 'text-bg-primary';
+            case 'Received':
+                return 'text-bg-info';
+            default:
+                return 'badge-neutral';
+        }
+    }
+
+    // Update the last updated timestamp
+    function updateTimestamp() {
+        const elapsed = Math.floor((Date.now() - lastUpdate) / 1000);
+        let text = 'Just now';
+
+        if (elapsed >= 60) {
+            const minutes = Math.floor(elapsed / 60);
+            text = `${minutes}m ago`;
+        } else if (elapsed > 5) {
+            text = `${elapsed}s ago`;
+        }
+
+        document.getElementById('lastUpdated').innerHTML =
+            `<i class="fas fa-clock me-1"></i> ${text}`;
+    }
+
+    // Fetch fresh data from server
+    async function refreshData() {
+        const refreshIcon = document.getElementById('refreshIcon');
+        refreshIcon.classList.add('fa-spin');
+
+        try {
+            const response = await fetch(`/ServiceRequest/Details/${requestId}`, {
+                headers: { 'Accept': 'application/json' }
+            });
+            const data = await response.json();
+
+            // Update status badge
+            const statusBadge = document.querySelector('.sr-info-item:nth-child(4) .sr-info-value span');
+            statusBadge.className = `badge ${getStatusClass(data.status)}`;
+            statusBadge.textContent = data.status;
+
+            // Update other fields
+            document.querySelector('.sr-info-item:nth-child(1) .sr-info-value').textContent = data.citizenName;
+            document.querySelector('.sr-info-item:nth-child(5) .sr-info-value').textContent =
+                new Date(data.dateCreated).toLocaleString();
+
+            // Update history timeline if changed
+            if (data.history && data.history.length > 0) {
+                const timeline = document.querySelector('.sr-timeline');
+                timeline.innerHTML = data.history.map(entry => `
+                    <li>
+                        <div class="fw-semibold text-primary">${entry.status}</div>
+                        <div class="text-muted small mb-1">
+                            <i class="fas fa-clock me-1" aria-hidden="true"></i>
+                            ${new Date(entry.timestamp).toLocaleString()}
+                        </div>
+                        <p class="mb-0">${entry.note}</p>
+                    </li>
+                `).join('');
+            }
+
+            lastUpdate = Date.now();
+            updateTimestamp();
+
+        } catch (error) {
+            console.error('Failed to refresh data:', error);
+            document.getElementById('liveIndicator').className = 'badge bg-warning text-dark';
+            document.getElementById('liveIndicator').innerHTML =
+                '<i class="fas fa-exclamation-triangle" style="font-size: 0.5rem;"></i> Offline';
+        } finally {
+            refreshIcon.classList.remove('fa-spin');
+        }
+    }
+
+    // Manual refresh button
+    document.getElementById('refreshBtn').addEventListener('click', refreshData);
+
+    // Start auto-polling every 5 seconds
+    pollingInterval = setInterval(refreshData, 5000);
+
+    // Update timestamp every second
+    setInterval(updateTimestamp, 1000);
+
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', () => {
+        if (pollingInterval) clearInterval(pollingInterval);
+    });
+</script>
+}

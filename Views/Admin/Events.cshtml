@@ -1,0 +1,579 @@
+@model CivicConnect.Models.ViewModels.Admin.AdminEventsVm
+@{
+    ViewData["Title"] = "Events";
+    ViewData["BodyClass"] = "admin-events";
+
+    var totalUpcoming = Model.Upcoming.Count;
+    var totalPast = Model.Recent.Count;
+    var scheduledCount = 0;
+    var inProgressCount = 0;
+
+    foreach (var ev in Model.Upcoming)
+    {
+        if (string.Equals(ev.StatusBadge, "In progress", System.StringComparison.OrdinalIgnoreCase))
+        {
+            inProgressCount++;
+        }
+        else if (string.Equals(ev.StatusBadge, "Scheduled", System.StringComparison.OrdinalIgnoreCase))
+        {
+            scheduledCount++;
+        }
+    }
+
+    var completedCount = totalPast;
+    var nextEvent = totalUpcoming > 0 ? Model.Upcoming[0] : null;
+    var nextEventTitle = nextEvent?.Title ?? "No events scheduled";
+    var nextEventTime = nextEvent?.StartsAtText;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-events.css" asp-append-version="true" />
+}
+
+@{
+    string StatusClass(string status) => status switch
+    {
+        "Scheduled" => "scheduled",
+        "In progress" => "in-progress",
+        _ => "completed"
+    };
+}
+
+<div class="events-page">
+    @* Overview hero for quick context and next actions *@
+    <div class="admin-header-card events-overview-card">
+        <div class="events-overview-grid">
+            <div class="events-overview-main">
+                <h1>Events &amp; Announcements</h1>
+                <p class="lead mb-3">Manage community events, workshops, and public engagements for Cape Town residents.</p>
+                <div class="events-overview-meta" aria-live="polite">
+                    @if (nextEvent is not null)
+                    {
+                        <span class="events-overview-chip">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span>
+                                Next up: <strong>@nextEventTitle</strong>
+                                @if (!string.IsNullOrWhiteSpace(nextEventTime))
+                                {
+                                    <span class="events-overview-chip-note">@nextEventTime</span>
+                                }
+                            </span>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="events-overview-chip">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                <circle cx="12" cy="10" r="3"></circle>
+                            </svg>
+                            <span>Nothing scheduled yet, create an event to get started.</span>
+                        </span>
+                    }
+                </div>
+            </div>
+            <div class="events-overview-actions">
+                <a href="#event-form" class="btn btn-light events-overview-link">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Plan a new event
+                </a>
+                <button type="button" class="btn btn-outline-light events-overview-link" onclick="window.location.reload()" title="Refresh events list">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    Refresh
+                </button>
+            </div>
+        </div>
+        <div class="events-overview-stats" role="list" aria-label="Events summary">
+            <div class="events-metric-card" role="listitem">
+                <div class="events-metric-label">Upcoming</div>
+                <div class="events-metric-value">@totalUpcoming</div>
+                <div class="events-metric-helper">
+                    @if (totalUpcoming == 0)
+                    {
+                        <span>Ready for new ideas</span>
+                    }
+                    else
+                    {
+                        <span>@scheduledCount scheduled</span>
+                        @if (inProgressCount > 0)
+                        {
+                            <span class="events-metric-divider" aria-hidden="true">&bull;</span>
+                            <span>@inProgressCount in progress</span>
+                        }
+                    }
+                </div>
+            </div>
+            <div class="events-metric-card" role="listitem">
+                <div class="events-metric-label">Active Today</div>
+                <div class="events-metric-value">@inProgressCount</div>
+                <div class="events-metric-helper">
+                    @(inProgressCount > 0 ? "Keep participants informed" : "All upcoming events are on schedule")
+                </div>
+            </div>
+            <div class="events-metric-card" role="listitem">
+                <div class="events-metric-label">Archived</div>
+                <div class="events-metric-value">@completedCount</div>
+                <div class="events-metric-helper">
+                    @(completedCount > 0 ? "Great job closing out past events" : "Completed events will appear here")
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifications -->
+    @if (TempData["ToastSuccess"] is string toastSuccess)
+    {
+        <div class="alert alert-success alert-dismissible fade show events-toast" role="alert">
+            <strong>Success!</strong> @toastSuccess
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ToastError"] is string toastError)
+    {
+        <div class="alert alert-danger alert-dismissible fade show events-toast" role="alert">
+            <strong>Error!</strong> @toastError
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @* Toolbar keeps search and filters in one tidy place *@
+    <div class="events-toolbar" role="search" aria-label="Search and filter events">
+        <div class="events-toolbar-controls">
+            <div class="events-toolbar-search">
+                <label class="visually-hidden" for="events-search-input">Search events</label>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="events-search-input"
+                       type="search"
+                       class="form-control events-search-input"
+                       placeholder="Search by title, venue, or status..."
+                       autocomplete="off"
+                       aria-describedby="events-filter-summary" />
+                <button type="button" class="events-search-clear" data-clear-search title="Clear search">
+                    <span class="visually-hidden">Clear search</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="events-toolbar-filters" role="group" aria-label="Filter events by status">
+                <span class="events-filter-label">Status:</span>
+                <button type="button" class="events-filter-chip active" data-filter="">All</button>
+                <button type="button" class="events-filter-chip" data-filter="scheduled">Scheduled</button>
+                <button type="button" class="events-filter-chip" data-filter="in-progress">In Progress</button>
+                <button type="button" class="events-filter-chip" data-filter="completed">Completed</button>
+                <button type="button" class="events-filter-reset" data-reset-filters>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <polyline points="23 20 23 14 17 14"></polyline>
+                        <path d="M20.49 9A9 9 0 0 0 5.64 4.64L1 9m22 6l-4.64 4.36A9 9 0 0 1 3.51 15"></path>
+                    </svg>
+                    Reset
+                </button>
+            </div>
+        </div>
+        <div class="events-toolbar-meta" id="events-filter-summary"
+             data-upcoming-default="Showing @totalUpcoming upcoming @(totalUpcoming == 1 ? "event" : "events")"
+             data-past-default="Showing @totalPast past @(totalPast == 1 ? "event" : "events")"
+             aria-live="polite">
+            Showing @totalUpcoming upcoming @(totalUpcoming == 1 ? "event" : "events")
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left column: Tabbed events view -->
+        <div class="col-lg-8">
+            <div class="events-section">
+                <!-- Tab navigation -->
+                <div class="events-tabs" role="tablist" aria-label="Event lists">
+                    <button class="events-tab active"
+                            id="events-tab-upcoming"
+                            data-tab="upcoming"
+                            type="button"
+                            role="tab"
+                            aria-controls="upcoming"
+                            aria-selected="true">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        Upcoming
+                        <span class="events-tab-badge">@Model.Upcoming.Count</span>
+                    </button>
+                    <button class="events-tab"
+                            id="events-tab-past"
+                            data-tab="past"
+                            type="button"
+                            role="tab"
+                            aria-controls="past"
+                            aria-selected="false">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        Past Events
+                        <span class="events-tab-badge">@Model.Recent.Count</span>
+                    </button>
+                    <button type="button" class="btn-refresh-tab" onclick="window.location.reload()" title="Refresh events">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="events-active-summary"
+                     id="events-active-summary"
+                     data-upcoming-label="Showing @totalUpcoming upcoming @(totalUpcoming == 1 ? "event" : "events")"
+                     data-past-label="Showing @totalPast past @(totalPast == 1 ? "event" : "events")"
+                     aria-live="polite">
+                    Showing @totalUpcoming upcoming @(totalUpcoming == 1 ? "event" : "events")
+                </div>
+
+                <!-- Tab content: Upcoming -->
+                <div class="events-tab-content active"
+                     id="upcoming"
+                     role="tabpanel"
+                     aria-labelledby="events-tab-upcoming"
+                     tabindex="0">
+                    @if (Model.Upcoming.Count == 0)
+                    {
+                        <div class="events-empty">
+                            <div class="events-empty-icon">
+                                <i class="fas fa-calendar-alt" style="color: var(--cc-text-muted);"></i>
+                            </div>
+                            <h3 class="events-empty-title">No upcoming events</h3>
+                            <p class="events-empty-description">Create your first event using the form to keep the community informed.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="event-cards">
+                            @foreach (var ev in Model.Upcoming)
+                            {
+                                var statusClass = StatusClass(ev.StatusBadge);
+                                @* Surface searchable text so the front-end filters stay in sync *@
+                                var searchText = string.Join(' ', new[]
+                                {
+                                    ev.Title,
+                                    ev.Description ?? string.Empty,
+                                    ev.Location ?? string.Empty,
+                                    ev.StatusBadge
+                                });
+                                <div class="event-card"
+                                     data-status="@statusClass"
+                                     data-search-text="@searchText"
+                                     data-tab="upcoming"
+                                     aria-label="@ev.Title">
+                                    <!-- Event image or placeholder -->
+                                    <div class="event-card-image">
+                                        @if (!string.IsNullOrWhiteSpace(ev.ImagePath))
+                                        {
+                                            <img src="@ev.ImagePath" alt="@ev.Title" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <div class="event-card-image-placeholder">
+                                                <i class="fas fa-calendar-alt" style="color: var(--cc-accent);"></i>
+                                            </div>
+                                        }
+                                        <span class="event-status-badge @statusClass">@ev.StatusBadge</span>
+                                    </div>
+
+                                    <!-- Event details -->
+                                    <div class="event-card-body">
+                                        <h3 class="event-card-title">@ev.Title</h3>
+
+                                        @if (!string.IsNullOrWhiteSpace(ev.Description))
+                                        {
+                                            <p class="event-card-description">@ev.Description</p>
+                                        }
+
+                                        <div class="event-meta">
+                                            <div class="event-meta-item">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <circle cx="12" cy="12" r="10"></circle>
+                                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                                </svg>
+                                                <span>@ev.StartsAtText</span>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(ev.EndsAtText))
+                                            {
+                                                <div class="event-meta-item">
+                                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path d="M5 12h14"></path>
+                                                        <path d="M12 5l7 7-7 7"></path>
+                                                    </svg>
+                                                    <span>Ends @ev.EndsAtText</span>
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(ev.Location))
+                                            {
+                                                <div class="event-meta-item">
+                                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                                        <circle cx="12" cy="10" r="3"></circle>
+                                                    </svg>
+                                                    <span>@ev.Location</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <!-- Event actions -->
+                                    <div class="event-card-footer">
+                                        <form asp-controller="Admin" asp-action="DeleteEvent" method="post" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@ev.Id" />
+                                            <button type="submit" class="event-delete-btn" aria-label="Delete @ev.Title">
+                                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display: inline-block; vertical-align: text-bottom; margin-right: 0.25rem;">
+                                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                </svg>
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="events-filter-empty" hidden>
+                            <div class="events-empty events-empty--compact">
+                                <div class="events-empty-icon">
+                                    <i class="fas fa-search" style="color: var(--cc-text-muted);"></i>
+                                </div>
+                                <h3 class="events-empty-title">No matching events</h3>
+                                <p class="events-empty-description">Try another search term or pick a different status to see more results.</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Tab content: Past -->
+                <div class="events-tab-content"
+                     id="past"
+                     role="tabpanel"
+                     aria-labelledby="events-tab-past"
+                     tabindex="0"
+                     hidden>
+                    @if (Model.Recent.Count == 0)
+                    {
+                        <div class="events-empty">
+                            <div class="events-empty-icon">
+                                <i class="fas fa-clipboard-list" style="color: var(--cc-text-muted);"></i>
+                            </div>
+                            <h3 class="events-empty-title">No past events</h3>
+                            <p class="events-empty-description">Past events will appear here once they're completed.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="event-cards">
+                            @foreach (var ev in Model.Recent)
+                            {
+                                var statusClass = "completed";
+                                @* Surface searchable text so the front-end filters stay in sync *@
+                                var searchText = string.Join(' ', new[]
+                                {
+                                    ev.Title,
+                                    ev.Description ?? string.Empty,
+                                    ev.Location ?? string.Empty,
+                                    ev.StatusBadge
+                                });
+                                <div class="event-card"
+                                     data-status="@statusClass"
+                                     data-search-text="@searchText"
+                                     data-tab="past"
+                                     aria-label="@ev.Title">
+                                    <!-- Event image or placeholder -->
+                                    <div class="event-card-image">
+                                        @if (!string.IsNullOrWhiteSpace(ev.ImagePath))
+                                        {
+                                            <img src="@ev.ImagePath" alt="@ev.Title" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <div class="event-card-image-placeholder">
+                                                ✓
+                                            </div>
+                                        }
+                                        <span class="event-status-badge completed">Completed</span>
+                                    </div>
+
+                                    <!-- Event details -->
+                                    <div class="event-card-body">
+                                        <h3 class="event-card-title">@ev.Title</h3>
+
+                                        @if (!string.IsNullOrWhiteSpace(ev.Description))
+                                        {
+                                            <p class="event-card-description">@ev.Description</p>
+                                        }
+
+                                        <div class="event-meta">
+                                            <div class="event-meta-item">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                    <circle cx="12" cy="12" r="10"></circle>
+                                                    <polyline points="12 6 12 12 16 14"></polyline>
+                                                </svg>
+                                                <span>@ev.StartsAtText</span>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(ev.EndsAtText))
+                                            {
+                                                <div class="event-meta-item">
+                                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path d="M5 12h14"></path>
+                                                        <path d="M12 5l7 7-7 7"></path>
+                                                    </svg>
+                                                    <span>Ended @ev.EndsAtText</span>
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(ev.Location))
+                                            {
+                                                <div class="event-meta-item">
+                                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                                        <circle cx="12" cy="10" r="3"></circle>
+                                                    </svg>
+                                                    <span>@ev.Location</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <!-- Event actions -->
+                                    <div class="event-card-footer">
+                                        <form asp-controller="Admin" asp-action="DeleteEvent" method="post" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@ev.Id" />
+                                            <button type="submit" class="event-delete-btn" aria-label="Delete @ev.Title">
+                                                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display: inline-block; vertical-align: text-bottom; margin-right: 0.25rem;">
+                                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                                </svg>
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="events-filter-empty" hidden>
+                            <div class="events-empty events-empty--compact">
+                                <div class="events-empty-icon">
+                                    <i class="fas fa-search" style="color: var(--cc-text-muted);"></i>
+                                </div>
+                                <h3 class="events-empty-title">No matching records</h3>
+                                <p class="events-empty-description">Adjust the filters to revisit previous events.</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column: Create event form -->
+        <div class="col-lg-4">
+            <div class="event-form" id="event-form">
+                <h2 class="event-form-title">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display: inline-block; vertical-align: text-bottom; margin-right: 0.5rem;">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Create Event
+                </h2>
+
+                <form asp-controller="Admin" asp-action="CreateEvent" method="post" enctype="multipart/form-data" novalidate>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="form-group">
+                        <label asp-for="Form.Title" class="form-label">Event Title *</label>
+                        <input asp-for="Form.Title" class="form-control" placeholder="e.g., Community Clean-Up Day" required />
+                        <span asp-validation-for="Form.Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Form.Description" class="form-label">Description</label>
+                        <textarea asp-for="Form.Description" class="form-control" rows="3" placeholder="Brief description of the event..."></textarea>
+                        <span asp-validation-for="Form.Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Form.Category" class="form-label">Category *</label>
+                        <select asp-for="Form.Category" class="form-select" required>
+                            <option value="">Select a category...</option>
+                            <option value="Arts & Culture">Arts & Culture</option>
+                            <option value="Business & Jobs">Business & Jobs</option>
+                            <option value="Community & Civic">Community & Civic</option>
+                            <option value="Education & Skills">Education & Skills</option>
+                            <option value="Environment & Sustainability">Environment & Sustainability</option>
+                            <option value="Health & Wellbeing">Health & Wellbeing</option>
+                            <option value="Infrastructure & Transport">Infrastructure & Transport</option>
+                            <option value="Safety & Resilience">Safety & Resilience</option>
+                        </select>
+                        <span asp-validation-for="Form.Category" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Form.Location" class="form-label">Location</label>
+                        <input asp-for="Form.Location" class="form-control" placeholder="e.g., Cape Town City Hall" />
+                        <span asp-validation-for="Form.Location" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Form.Image" class="form-label">Event Image</label>
+                        <input asp-for="Form.Image" type="file" class="form-control" accept="image/*" />
+                        <span asp-validation-for="Form.Image" class="text-danger"></span>
+                        <small class="form-text">Optional. Max 5MB. JPG, PNG, GIF, or WebP formats.</small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12 form-group">
+                            <label asp-for="Form.StartsAt" class="form-label">Start Date & Time *</label>
+                            <input asp-for="Form.StartsAt" class="form-control" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required />
+                            <span asp-validation-for="Form.StartsAt" class="text-danger"></span>
+                        </div>
+                        <div class="col-md-12 form-group">
+                            <label asp-for="Form.EndsAt" class="form-label">End Date & Time</label>
+                            <input asp-for="Form.EndsAt" class="form-control" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                            <span asp-validation-for="Form.EndsAt" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="reset" class="btn btn-secondary">Reset</button>
+                        <button type="submit" class="btn btn-primary">
+                            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="display: inline-block; vertical-align: text-bottom; margin-right: 0.25rem;">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Save Event
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/admin-events.js"></script>
+}

@@ -1,0 +1,320 @@
+@using CivicConnect.Models.Contracts
+@using CivicConnect.Models.Domain
+@{
+    var controller = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    var action = (ViewContext.RouteData.Values["action"]?.ToString() ?? "").ToLowerInvariant();
+    var isAuthed = User?.Identity?.IsAuthenticated ?? false;
+    var isAdmin = isAuthed && User.IsInRole(AppRoles.Admin);
+    var userName = User?.Identity?.Name ?? "User";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CivicConnect</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/service-requests.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/toast.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CivicConnect.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="service-requests-page">
+
+    <nav class="navbar navbar-expand-md navbar-light cc-navbar">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 cc-brand"
+            asp-controller="@(isAdmin ? "Admin" : "Home")"
+               asp-action="@(isAdmin ? "Issues" : "Index")">
+                <img src="~/img/logo-civicconnect-navbar.png" alt="CivicConnect" />
+                <span class="fw-semibold">CivicConnect</span>
+            </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div id="topNav" class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    @if (isAdmin)
+                    {
+                        <!-- Admin menu -->
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "admin" && action == "issues" ? "active" : "")"
+                               asp-controller="Admin" asp-action="Issues">
+                                Issues
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "servicerequest" && action == "index" ? "active" : "")"
+                               asp-controller="ServiceRequest" asp-action="Index">
+                                Service Requests
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "admin" && action == "events" ? "active" : "")"
+                               asp-controller="Admin" asp-action="Events">
+                                Events
+                            </a>
+                        </li>
+                    }
+                    else
+                    {
+                        <!-- Normal/guest menu -->
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "home" && action == "index" ? "active" : "")"
+                               asp-controller="Home" asp-action="Index">
+                                Home
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "events" && action == "index" ? "active" : "")"
+                               asp-controller="Events" asp-action="Index">
+                                Events
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "issues" && action == "index" ? "active" : "")"
+                               asp-controller="Issues" asp-action="Index">
+                                My Issues
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "servicerequest" ? "active" : "")"
+                               asp-controller="ServiceRequest" asp-action="Index">
+                                Service Request Status
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark @(controller == "issues" && action == "create" ? "active" : "")"
+                               asp-controller="Issues" asp-action="Create">
+                                Create
+                            </a>
+                        </li>
+                    }
+                </ul>
+                <div class="ms-auto d-flex align-items-center gap-2">
+                    @if (isAuthed)
+                    {
+                        <!-- Notification bell dropdown showing event reminders from the priority queue -->
+                        <div class="dropdown">
+                            <a class="btn cc-btn-plain position-relative" href="#" id="notificationDropdown" data-bs-toggle="dropdown">
+                                🔔
+                                <span id="notificationBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="display: none; font-size: 0.6rem;">
+                                    0
+                                </span>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end notification-menu" style="min-width: 350px; max-height: 400px; overflow-y: auto;">
+                                <div class="notification-menu__heading px-3 py-2 d-flex justify-content-between align-items-center border-bottom">
+                                    <h6 class="mb-0">Notifications</h6>
+                                    <button id="markAllRead" class="btn btn-sm btn-link text-decoration-none p-0">Mark all read</button>
+                                </div>
+                                <div id="notificationList" class="py-2">
+                                    <div class="text-center text-muted py-3">
+                                        <small>No notifications</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <a class="btn cc-btn-plain dropdown-toggle" href="#" data-bs-toggle="dropdown">@userName</a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                @if (isAdmin)
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Issues">Admin dashboard</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                }
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="px-0 m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger">Sign out</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn cc-btn-plain">Register</a>
+                        <a asp-controller="Account" asp-action="Login" class="btn cc-btn-primary">Login</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        @RenderBody()
+    </main>
+
+    <footer class="container small text-muted py-3 d-flex justify-content-between">
+        <span>© @DateTime.Now.Year - CivicConnect</span>
+        <a asp-controller="Home" asp-action="Privacy" class="link-secondary">Privacy</a>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/toast.js" asp-append-version="true"></script>
+    <script src="~/js/button-utils.js" asp-append-version="true"></script>
+    <script src="~/js/form-validator.js" asp-append-version="true"></script>
+
+    @if (isAuthed)
+    {
+        <script>
+            // JavaScript for the notification bell dropdown
+            // Fetches notifications from the API and updates the UI in real-time
+            $(document).ready(function() {
+                // Load notifications immediately when the page loads
+                loadNotifications();
+
+                // Keep refreshing every 30 seconds to pick up new notifications
+                // This matches the background processor's check interval
+                setInterval(loadNotifications, 30000);
+
+                // Wire up the "Mark all read" button
+                $('#markAllRead').click(function(e) {
+                    e.preventDefault();
+                    $.post('/Notifications/MarkAllAsRead', function() {
+                        // Reload to update the UI after marking all as read
+                        loadNotifications();
+                    });
+                });
+            });
+
+            // Fetch the latest notifications from the server
+            function loadNotifications() {
+                $.get('/Notifications/Recent?count=10', function(data) {
+                    updateNotificationUI(data.notifications, data.unreadCount);
+                });
+            }
+
+            // Update the bell icon badge and dropdown list with the latest data
+            function updateNotificationUI(notifications, unreadCount) {
+                // Update the red badge showing unread count
+                const badge = $('#notificationBadge');
+                if (unreadCount > 0) {
+                    badge.text(unreadCount).show();
+                } else {
+                    badge.hide();
+                }
+
+                // Update the notification list in the dropdown
+                const list = $('#notificationList');
+                if (notifications.length === 0) {
+                    list.html('<div class="text-center text-muted py-3"><small>No notifications</small></div>');
+                    return;
+                }
+
+                // Build HTML for each notification
+                let html = '';
+                notifications.forEach(function(notif) {
+                    const timeAgo = formatTimeAgo(notif.createdAt);
+                    const itemStateClass = notif.isRead ? 'notification-item--read' : 'notification-item--unread';
+                    const badgeMarkup = notif.isRead ? '' : '<span class="notification-item__badge">New</span>';
+                    const dotMarkup = '<span class="notification-item__dot" aria-hidden="true"></span>';
+
+                    const eventAttribute = notif.eventId ? `data-event-id="${notif.eventId}"` : '';
+
+                    html += `
+                        <article class="notification-item ${itemStateClass}" data-id="${notif.id}" ${eventAttribute} role="button" tabindex="0">
+                            <div class="notification-item__meta">
+                                ${dotMarkup}
+                                <span class="notification-item__time">${timeAgo}</span>
+                                ${badgeMarkup}
+                            </div>
+                            <p class="notification-item__message mb-0">${notif.message}</p>
+                        </article>
+                    `;
+                });
+
+                list.html(html);
+                attachNotificationItemHandlers();
+            }
+
+            // Format timestamps in a friendly way (e.g., "5m ago", "2h ago")
+            function formatTimeAgo(dateString) {
+                const date = new Date(dateString);
+                const now = new Date();
+                const seconds = Math.floor((now - date) / 1000);
+
+                if (seconds < 60) return 'Just now';
+                const minutes = Math.floor(seconds / 60);
+                if (minutes < 60) return minutes + 'm ago';
+                const hours = Math.floor(minutes / 60);
+                if (hours < 24) return hours + 'h ago';
+                const days = Math.floor(hours / 24);
+                if (days < 7) return days + 'd ago';
+                return date.toLocaleDateString();
+            }
+
+            function attachNotificationItemHandlers() {
+                $('.notification-item')
+                    .off('click')
+                    .on('click', handleNotificationItemClick)
+                    .off('keydown')
+                    .on('keydown', function (e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleNotificationItemClick.call(this);
+                        }
+                    });
+            }
+
+            function handleNotificationItemClick() {
+                const $item = $(this);
+                const notificationId = $item.data('id');
+                const eventId = $item.data('event-id');
+
+                if (eventId) {
+                    openEventFromNotification(eventId, notificationId);
+                } else {
+                    markNotificationAsRead(notificationId, loadNotifications);
+                }
+            }
+
+            function markNotificationAsRead(notificationId, onComplete) {
+                if (!notificationId) {
+                    if (typeof onComplete === 'function') {
+                        onComplete();
+                    }
+                    return;
+                }
+
+                $.post('/Notifications/MarkAsRead/' + notificationId, function () {
+                    if (typeof onComplete === 'function') {
+                        onComplete();
+                    }
+                });
+            }
+
+            function openEventFromNotification(eventId, notificationId) {
+                const dropdownToggle = document.getElementById('notificationDropdown');
+                if (dropdownToggle) {
+                    const dropdownInstance = bootstrap.Dropdown.getInstance(dropdownToggle);
+                    if (dropdownInstance) {
+                        dropdownInstance.hide();
+                    }
+                }
+
+                const baseUrl = '/Events/Index';
+                const targetUrl = eventId ? `${baseUrl}#event-${eventId}` : baseUrl;
+                const navigate = () => {
+                    window.location.href = targetUrl;
+                };
+
+                if (notificationId) {
+                    markNotificationAsRead(notificationId, navigate);
+                } else {
+                    navigate();
+                }
+            }
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

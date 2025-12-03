@@ -1,0 +1,78 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CivicConnect</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CivicConnect.styles.css" asp-append-version="true" />
+</head>
+
+<body class="@ViewData["BodyClass"]">
+    <div class="cc-panel">
+        @using CivicConnect.Models.Domain
+        @{
+            var controller = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+            var action = (ViewContext.RouteData.Values["action"]?.ToString() ?? "").ToLowerInvariant();
+            var isAuthed = User?.Identity?.IsAuthenticated ?? false;
+            var isAdmin = User?.IsInRole(AppRoles.Admin) ?? false;
+            var userName = User?.Identity?.Name ?? "User";
+            bool onLogin = action == "login";
+            bool onRegister = action == "register";
+        }
+        <nav class="navbar navbar-expand-md navbar-light cc-appbar">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2 cc-brand" asp-controller="Home" asp-action="Index">
+                    <img src="~/img/logo-civicconnect-navbar.png" alt="CivicConnect" />
+                    <span class="fw-semibold">CivicConnect</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#topNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    @if (isAuthed)
+                    {
+                        <div class="dropdown">
+                            <a class="btn cc-btn-plain dropdown-toggle" href="#" data-bs-toggle="dropdown">@userName</a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                @if (isAdmin)
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Admin" asp-action="Issues">Admin dashboard</a></li>
+                                }
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-controller="Account" asp-action="Logout" method="post" class="px-0 m-0">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item text-danger">Sign out</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn @(onRegister ? "cc-btn-primary" : "cc-btn-plain")">Register</a>
+                        <a asp-controller="Account" asp-action="Login" class="btn @(onLogin ? "cc-btn-primary" : "cc-btn-plain")">Login</a>
+                    }
+                </div>
+            </div>
+        </nav>
+
+        <main role="main" class="pb-3">
+            <div class="container">
+                @RenderBody()
+            </div>
+        </main>
+
+        <footer class="container small text-muted py-3 d-flex justify-content-between">
+            <span>© @DateTime.Now.Year - CivicConnect</span>
+        </footer>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

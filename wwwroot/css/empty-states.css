@@ -1,0 +1,246 @@
+/**
+ * Enhanced Empty States
+ * Modern, engaging empty state designs
+ */
+
+/* Base Empty State Container */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    text-align: center;
+    min-height: 300px;
+}
+
+/* Empty State Icon */
+.empty-state-icon {
+    width: 120px;
+    height: 120px;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+    animation: floatIcon 3s ease-in-out infinite;
+}
+
+.empty-state-icon i {
+    font-size: 3.5rem;
+    color: #667eea;
+    opacity: 0.7;
+}
+
+@keyframes floatIcon {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+/* Empty State Title */
+.empty-state-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin-bottom: 0.75rem;
+}
+
+/* Empty State Message */
+.empty-state-message {
+    font-size: 1rem;
+    color: #6b7280;
+    max-width: 500px;
+    margin: 0 auto 2rem;
+    line-height: 1.6;
+}
+
+/* Empty State Actions */
+.empty-state-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+/* Compact Empty State (for smaller sections) */
+.empty-state-compact {
+    padding: 2rem 1rem;
+    min-height: 200px;
+}
+
+.empty-state-compact .empty-state-icon {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 1rem;
+}
+
+.empty-state-compact .empty-state-icon i {
+    font-size: 2.5rem;
+}
+
+.empty-state-compact .empty-state-title {
+    font-size: 1.25rem;
+}
+
+.empty-state-compact .empty-state-message {
+    font-size: 0.875rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Specific Empty States */
+
+/* No Issues */
+.empty-state-no-issues .empty-state-icon {
+    background: linear-gradient(135deg, #10b98120 0%, #059669 20 100%);
+}
+
+.empty-state-no-issues .empty-state-icon i {
+    color: #10b981;
+}
+
+/* No Events */
+.empty-state-no-events .empty-state-icon {
+    background: linear-gradient(135deg, #f59e0b20 0%, #d9730020 100%);
+}
+
+.empty-state-no-events .empty-state-icon i {
+    color: #f59e0b;
+}
+
+/* No Results (Search/Filter) */
+.empty-state-no-results .empty-state-icon {
+    background: linear-gradient(135deg, #3b82f620 0%, #2563eb20 100%);
+}
+
+.empty-state-no-results .empty-state-icon i {
+    color: #3b82f6;
+}
+
+/* Error State */
+.empty-state-error .empty-state-icon {
+    background: linear-gradient(135deg, #ef444420 0%, #dc262620 100%);
+}
+
+.empty-state-error .empty-state-icon i {
+    color: #ef4444;
+}
+
+/* Illustration Enhancement (optional SVG background) */
+.empty-state-illustrated::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(102, 126, 234, 0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* Animation States */
+.empty-state-animate-in {
+    animation: fadeInUp 0.5s ease-out;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Helper Text */
+.empty-state-help {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    background: #f9fafb;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    color: #6b7280;
+    max-width: 600px;
+}
+
+.empty-state-help strong {
+    color: #374151;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .empty-state {
+        padding: 3rem 1rem;
+        min-height: 250px;
+    }
+
+    .empty-state-icon {
+        width: 100px;
+        height: 100px;
+    }
+
+    .empty-state-icon i {
+        font-size: 3rem;
+    }
+
+    .empty-state-title {
+        font-size: 1.25rem;
+    }
+
+    .empty-state-message {
+        font-size: 0.9375rem;
+    }
+
+    .empty-state-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .empty-state-actions .btn {
+        width: 100%;
+    }
+}
+
+/* Loading skeleton for empty states */
+.empty-state-loading {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* No Related Issues (for Track page) */
+.empty-related-issues {
+    padding: 2rem;
+    text-align: center;
+    background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+    border-radius: 0.75rem;
+    margin: 1rem 0;
+}
+
+.empty-related-issues i {
+    font-size: 2.5rem;
+    color: #9ca3af;
+    margin-bottom: 1rem;
+    display: block;
+}
+
+.empty-related-issues p {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9375rem;
+}

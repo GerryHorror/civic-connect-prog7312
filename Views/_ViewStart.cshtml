@@ -1,0 +1,9 @@
+﻿@using Microsoft.AspNetCore.Routing
+@{
+    var controller = Context.GetRouteValue("controller")?.ToString()?.ToLowerInvariant();
+    var action = Context.GetRouteValue("action")?.ToString()?.ToLowerInvariant();
+    var isAuth = controller == "account" && (action == "login" || action == "register");
+    var isServiceRequest = controller == "servicerequest";
+
+    Layout = isAuth ? "_LayoutAuth" : (isServiceRequest ? "_LayoutServiceRequest" : "_Layout");
+}

@@ -1,0 +1,775 @@
+@using CivicConnect.Models.Contracts
+@using CivicConnect.Models.ViewModels.Issues
+@using CivicConnect.Models.ViewModels.Common
+@using System.Collections.Generic
+@model IssueListVm
+
+@{
+    ViewData["Title"] = "All Issues (Admin)";
+    ViewData["BodyClass"] = "admin-issues";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/admin-issues.css" asp-append-version="true" />
+}
+
+<!-- Header Card -->
+<div class="admin-header-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1>All Issues <span class="admin-badge">Admin</span></h1>
+            <p class="lead mb-0">Monitor and manage all community issues with resolution tracking.</p>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+@{
+    var rows = Model.Rows?.ToList() ?? new List<IssueListRowVm>();
+    var total = rows.Count;
+    var resolved = rows.Count(r => r.Progress >= 100);
+    var newIssues = rows.Count(r => r.Progress <= 0);
+    var inProgress = rows.Count(r => r.Progress > 0 && r.Progress < 100);
+    var open = total - resolved;
+
+    var safeProgressValues = rows.Select(r => r.Progress < 0 ? 0 : (r.Progress > 100 ? 100 : r.Progress)).ToList();
+    var averageProgress = safeProgressValues.Count == 0 ? 0 : Math.Round(safeProgressValues.Average());
+    var inProgressAverage = inProgress == 0
+        ? 0
+        : Math.Round(rows.Where(r => r.Progress > 0 && r.Progress < 100)
+            .Average(r => r.Progress < 0 ? 0 : (r.Progress > 100 ? 100 : r.Progress)));
+
+    var openPercent = total == 0 ? 0 : Math.Round(open * 100d / total, 1);
+    var resolvedPercent = total == 0 ? 0 : Math.Round(resolved * 100d / total, 1);
+    var newPercent = total == 0 ? 0 : Math.Round(newIssues * 100d / total, 1);
+    var inProgressPercent = total == 0 ? 0 : Math.Round(inProgress * 100d / total, 1);
+
+    var openPercentText = openPercent.ToString("0.#");
+    var resolvedPercentText = resolvedPercent.ToString("0.#");
+    var newPercentText = newPercent.ToString("0.#");
+    var inProgressPercentText = inProgressPercent.ToString("0.#");
+    var averageProgressText = averageProgress.ToString("0");
+    var inProgressAverageText = inProgressAverage.ToString("0");
+
+    var openPercentWidth = $"{openPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    var inProgressAverageWidth = $"{inProgressAverage.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    var resolvedPercentWidth = $"{resolvedPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+
+    var latestIssue = rows.OrderByDescending(r => r.CreatedAt).FirstOrDefault();
+    var latestIssueDate = latestIssue?.CreatedAt.ToLocalTime().ToString("MMM d, yyyy");
+}
+<div class="admin-stats-grid">
+    <div class="admin-stat-card total" role="status" aria-live="polite" aria-label="Total issues: @total">
+        <div class="admin-stat-header">
+            <div>
+                <div class="admin-stat-label">Total Issues</div>
+                <div class="admin-stat-helper">
+                    @if (!string.IsNullOrEmpty(latestIssueDate))
+                    {
+                        <span>Latest report @latestIssueDate</span>
+                    }
+                    else
+                    {
+                        <span>No reports yet</span>
+                    }
+                </div>
+            </div>
+            <span class="admin-stat-icon" aria-hidden="true">
+                <i class="fas fa-chart-bar"></i>
+            </span>
+        </div>
+        <div class="admin-stat-metric">
+            <span class="admin-stat-value">@total</span>
+            <span class="admin-stat-unit">issues</span>
+        </div>
+        <div class="admin-stat-meta admin-stat-meta--pills" role="presentation" aria-hidden="true">
+            <span class="admin-stat-pill">
+                <span class="admin-stat-pill-value">@newIssues</span>
+                <span class="admin-stat-pill-label">New</span>
+            </span>
+            <span class="admin-stat-pill">
+                <span class="admin-stat-pill-value">@resolved</span>
+                <span class="admin-stat-pill-label">Resolved</span>
+            </span>
+        </div>
+    </div>
+    <div class="admin-stat-card open" role="status" aria-live="polite" aria-label="Open issues: @open (@openPercentText% of total)">
+        <div class="admin-stat-header">
+            <div>
+                <div class="admin-stat-label">Open Issues</div>
+                <div class="admin-stat-helper">@newPercentText% new submissions</div>
+            </div>
+            <span class="admin-stat-icon" aria-hidden="true">
+                <i class="fas fa-clock"></i>
+            </span>
+        </div>
+        <div class="admin-stat-metric">
+            <span class="admin-stat-value">@open</span>
+            <span class="admin-stat-unit">active</span>
+        </div>
+        <div class="admin-stat-progress" role="presentation" aria-hidden="true">
+            <div class="admin-stat-progress-bar progress-bar-width" data-width="@openPercentWidth"></div>
+        </div>
+        <div class="admin-stat-meta">
+            <span>@openPercentText% of total</span>
+            <span>@newIssues awaiting triage</span>
+        </div>
+    </div>
+    <div class="admin-stat-card progress-card" role="status" aria-live="polite" aria-label="In progress issues: @inProgress (@inProgressPercentText% of total)">
+        <div class="admin-stat-header">
+            <div>
+                <div class="admin-stat-label">In Progress</div>
+                <div class="admin-stat-helper">@inProgressPercentText% of caseload</div>
+            </div>
+            <span class="admin-stat-icon" aria-hidden="true">
+                <i class="fas fa-tools"></i>
+            </span>
+        </div>
+        <div class="admin-stat-metric">
+            <span class="admin-stat-value">@inProgress</span>
+            <span class="admin-stat-unit">being resolved</span>
+        </div>
+        <div class="admin-stat-progress" role="presentation" aria-hidden="true">
+            <div class="admin-stat-progress-bar progress-bar-width" data-width="@inProgressAverageWidth"></div>
+        </div>
+        <div class="admin-stat-meta">
+            <span>Avg completion @inProgressAverageText%</span>
+            <span>@inProgressPercentText% of total</span>
+        </div>
+    </div>
+    <div class="admin-stat-card resolved" role="status" aria-live="polite" aria-label="Resolved issues: @resolved (@resolvedPercentText% of total)">
+        <div class="admin-stat-header">
+            <div>
+                <div class="admin-stat-label">Resolved</div>
+                <div class="admin-stat-helper">Resolution rate @resolvedPercentText%</div>
+            </div>
+            <span class="admin-stat-icon" aria-hidden="true">
+                <i class="fas fa-check-circle"></i>
+            </span>
+        </div>
+        <div class="admin-stat-metric">
+            <span class="admin-stat-value">@resolved</span>
+            <span class="admin-stat-unit">closed</span>
+        </div>
+        <div class="admin-stat-progress" role="presentation" aria-hidden="true">
+            <div class="admin-stat-progress-bar progress-bar-width" data-width="@resolvedPercentWidth"></div>
+        </div>
+        <div class="admin-stat-meta">
+            <span>@resolvedPercentText% of total</span>
+            <span>Avg progress @averageProgressText%</span>
+        </div>
+    </div>
+</div>
+
+<!-- Top Priority Requests (Heap) Panel -->
+@if (Model.TopPriorityRequests.Any())
+{
+    <div class="alert alert-primary mb-4" role="alert">
+        <div class="d-flex align-items-center mb-3">
+            <i class="fas fa-layer-group me-2"></i>
+            <div>
+                <strong>Algorithm Used: Binary Heap</strong> — Top priority service requests extracted using heap-based priority queue
+            </div>
+        </div>
+    </div>
+
+    <div class="admin-header-card mb-4 heap-panel-container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="mb-1">
+                    <i class="fas fa-fire me-2 heap-fire-icon" aria-hidden="true"></i>
+                    Top Priority Requests (Heap)
+                </h3>
+                <p class="text-muted small mb-0">Highest-priority service requests ordered by binary heap data structure</p>
+            </div>
+            <span class="badge heap-rank-badge">
+                <i class="fas fa-sort-amount-down me-1" aria-hidden="true"></i>
+                Heap Rank 1-@Model.TopPriorityRequests.Count
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="heap-table-header">
+                    <tr>
+                        <th class="heap-table-col-rank">
+                            <i class="fas fa-trophy me-1" aria-hidden="true"></i> Rank
+                        </th>
+                        <th class="heap-table-col-ref">
+                            <i class="fas fa-hashtag me-1" aria-hidden="true"></i> Reference
+                        </th>
+                        <th>
+                            <i class="fas fa-tag me-1" aria-hidden="true"></i> Category
+                        </th>
+                        <th>
+                            <i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i> Priority
+                        </th>
+                        <th>
+                            <i class="fas fa-info-circle me-1" aria-hidden="true"></i> Status
+                        </th>
+                        <th class="heap-table-col-created">
+                            <i class="fas fa-calendar-alt me-1" aria-hidden="true"></i> Created
+                        </th>
+                        <th class="heap-table-col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var request in Model.TopPriorityRequests)
+                {
+                    var rankClass = request.HeapRank == 1 ? "fw-bold text-danger" : (request.HeapRank <= 3 ? "fw-semibold text-warning" : "text-muted");
+                    var rankIcon = request.HeapRank == 1 ? "fa-crown" : (request.HeapRank <= 3 ? "fa-medal" : "fa-layer-group");
+
+                    var priorityClass = request.PriorityLabel switch
+                    {
+                        "Critical" or "High" => "badge-priority-critical",
+                        "Medium" => "badge-priority-medium",
+                        _ => "badge-priority-low"
+                    };
+
+                    var statusClass = request.Status switch
+                    {
+                        "Resolved" or "Archived" => "badge-status-resolved",
+                        "In Progress" => "badge-status-inprogress",
+                        "Pending Review" => "badge-status-pendingreview",
+                        "Received" => "badge-status-received",
+                        _ => "badge-status-new"
+                    };
+
+                    <tr>
+                        <td class="@rankClass">
+                            <i class="fas @rankIcon me-1" aria-hidden="true"></i>
+                            #@request.HeapRank
+                        </td>
+                        <td class="fw-semibold font-monospace">@request.ReferenceCode</td>
+                        <td><span class="badge bg-body-secondary text-dark">@request.Category</span></td>
+                        <td>
+                            <span class="badge @priorityClass">
+                                @request.PriorityLabel (@request.PriorityLevel)
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge @statusClass">
+                                @request.Status
+                            </span>
+                        </td>
+                        <td class="text-nowrap small">@request.DateCreated.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>
+                            <a asp-controller="ServiceRequest" asp-action="Details" asp-route-id="@request.RequestId"
+                               class="btn btn-sm btn-outline-primary" title="View details">
+                                <i class="fas fa-eye" aria-hidden="true"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-3 p-3 heap-info-box">
+            <small class="text-muted d-flex align-items-start">
+                <i class="fas fa-info-circle me-2 mt-1" aria-hidden="true"></i>
+                <span>
+                    <strong>Heap Data Structure:</strong> These requests are prioritised using a binary heap with O(log n) insertion and O(1) access to highest priority.
+                    The heap rank indicates their position in the priority queue, with rank 1 being the most urgent request requiring immediate attention.
+                </span>
+            </small>
+        </div>
+    </div>
+}
+
+<!-- Search & Quick Filters -->
+<div class="admin-search-section" role="search" aria-label="Search and filter issues">
+    <div class="search-primary">
+        <input id="q" type="search" class="form-control"
+               placeholder="Search by location, description, or ID..."
+               aria-label="Search issues by text" />
+        <select id="status" class="form-select"
+                aria-label="Filter issues by resolution status">
+            <option value="">All Statuses</option>
+            <option value="0">New</option>
+            <option value="1">Received</option>
+            <option value="2">In Progress</option>
+            <option value="3">Pending Review</option>
+            <option value="4">Resolved</option>
+            <option value="5">Archived</option>
+        </select>
+        <button type="button" id="clearFilters" class="btn btn-outline-secondary"
+                title="Clear filters"
+                aria-label="Clear all filters">
+            Clear
+        </button>
+    </div>
+
+    <!-- Advanced filters (collapsible) -->
+    <details class="advanced-filters">
+        <summary class="advanced-filters-toggle">
+            <i class="fas fa-cog" aria-hidden="true"></i> Advanced Sorting
+        </summary>
+        <form method="get" class="filter-form" aria-label="Advanced sorting options">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label asp-for="Sort.Key" class="filter-label">Sort By</label>
+                    <select asp-for="Sort.Key"
+                            asp-items="Html.GetEnumSelectList<SortKey>()"
+                            class="form-select"
+                            aria-label="Select sorting key"></select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="CategoryFilter" class="filter-label">Category</label>
+                    <select asp-for="CategoryFilter"
+                            asp-items="Model.CategoryOptions"
+                            class="form-select"
+                            aria-label="Filter by category">
+                        <option value="">All Categories</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label asp-for="Sort.Algorithm" class="filter-label">Algorithm</label>
+                    <select asp-for="Sort.Algorithm"
+                            asp-items="Html.GetEnumSelectList<SortAlgorithm>()"
+                            class="form-select"
+                            aria-label="Select sorting algorithm"></select>
+                </div>
+
+                <div class="filter-checkbox">
+                    <input asp-for="Sort.Descending" class="form-check-input" id="descending" />
+                    <label asp-for="Sort.Descending" class="form-check-label" for="descending">Descending</label>
+                </div>
+
+                <div class="filter-actions">
+                    <button class="btn btn-primary" type="submit" aria-label="Apply filters">
+                        Apply
+                    </button>
+                    <a class="btn btn-outline-secondary" href="@Url.Action("Issues", "Admin")" aria-label="Reset filters">
+                        Reset
+                    </a>
+                </div>
+            </div>
+        </form>
+    </details>
+</div>
+
+<!-- Table Card -->
+<div class="table-card">
+    <div class="table-card-header">
+        <h2>All Reported Issues</h2>
+        <div class="results-count" id="resultsCount" role="status" aria-live="polite" aria-atomic="true">
+            Showing <strong id="visibleCount">@total</strong> of <strong>@total</strong> issues
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-modern align-middle">
+            <thead class="table-light sticky-top">
+                <tr>
+                    <th class="sortable" data-sort="location" role="button" tabindex="0" aria-sort="none">
+                        Location
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                    </th>
+                    <th class="table-col-description">
+                        Description
+                    </th>
+                    <th class="sortable" data-sort="priority" role="button" tabindex="0" aria-sort="none">
+                        Priority
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                    </th>
+                    <th class="sortable" data-sort="progress" role="button" tabindex="0" aria-sort="none">
+                        Status
+                        <span class="sort-indicator" aria-hidden="true"></span>
+                    </th>
+                    <th class="table-col-actions">
+                        Actions
+                    </th>
+                </tr>
+            </thead>
+            <tbody id="issueRows">
+                @foreach (var r in Model.Rows)
+                {
+                    var prio = (r.PriorityText ?? "").ToLowerInvariant();
+                    var prioClass = prio == "high" ? "badge text-bg-danger"
+                        : prio == "medium" ? "badge text-bg-warning"
+                        : "badge text-bg-secondary";
+
+                    var progress = r.Progress < 0 ? 0 : (r.Progress > 100 ? 100 : r.Progress);
+                    var prioValue = prio == "high" ? "3" : (prio == "medium" ? "2" : "1");
+
+                    <tr data-text="@($"{r.Id} {r.Location} {r.Description}")"
+                        data-progress="@progress"
+                        data-status="@r.StatusText"
+                        data-ts="@(r.CreatedAt.ToUnixTimeMilliseconds())"
+                        data-category="@(r.CategoryText ?? "")"
+                        data-location="@(r.Location ?? "")"
+                        data-priority="@prioValue"
+                        data-issue-id="@r.Id"
+                        class="admin-issue-row"
+                        role="row">
+
+                        <td>
+                            <div class="location-cell">
+                                <div class="location-text" title="@r.Location">@r.Location</div>
+                                <div class="meta-text">@r.CategoryText • @r.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</div>
+                            </div>
+                        </td>
+                        <td class="description-cell">
+                            <div class="description-text" title="@r.Description">@r.Description</div>
+                        </td>
+                    <td>
+                        <div class="d-flex flex-column gap-2">
+                            <span class="@prioClass">@r.PriorityText</span>
+                            <form asp-controller="Admin"
+                                  asp-action="UpdateIssuePriority"
+                                  method="post"
+                                  class="priority-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <div class="input-group input-group-sm">
+                                    <label class="input-group-text visually-hidden" for="priority-@r.Id">Priority</label>
+                                    <select class="form-select form-select-sm"
+                                            id="priority-@r.Id"
+                                            name="priority"
+                                            aria-label="Set priority for @r.Id">
+                                        @for (var p = 1; p <= 9; p++)
+                                        {
+                                            var label = p switch
+                                            {
+                                                <= 2 => "Low",
+                                                <= 6 => "Medium",
+                                                _ => "High"
+                                            };
+                                            <option value="@p" selected="@(p == r.PriorityValue ? "selected" : null)">
+                                                @p - @label
+                                            </option>
+                                        }
+                                    </select>
+                                    <button class="btn btn-outline-primary" type="submit" title="Update priority and reheapify">
+                                        <i class="fas fa-sync" aria-hidden="true"></i>
+                                        <span class="visually-hidden">Update priority</span>
+                                    </button>
+                                </div>
+                                <small class="text-muted d-block mt-1">Reheapifies priority queue</small>
+                            </form>
+                        </div>
+                    </td>
+
+                        <!-- Status & Progress Column -->
+                        <td data-col="resolution">
+                            <!-- Current Status Badge -->
+                            <div class="mb-2">
+                                @if (progress <= 0)
+                                {
+                                    <span class="badge text-bg-secondary">New</span>
+                                }
+                                else if (progress >= 100)
+                                {
+                                    <span class="badge badge-resolved-green">Resolved</span>
+                                }
+                                else
+                                {
+                                    <div class="progress progress-height-sm">
+                                        <div class="progress-bar progress-bar-width"
+                                             role="progressbar"
+                                             data-width="@(progress)%"
+                                             aria-valuenow="@progress" aria-valuemin="0" aria-valuemax="100">
+                                            @progress%
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Status Dropdown Form -->
+                            <form asp-controller="Admin"
+                                  asp-action="UpdateIssueStatus"
+                                  method="post"
+                                  class="status-form mb-2"
+                                  data-ajax="true">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <div class="input-group input-group-sm">
+                                    <label class="input-group-text visually-hidden" for="status-@r.Id">Status</label>
+                                    <select class="form-select form-select-sm"
+                                            id="status-@r.Id"
+                                            name="status"
+                                            aria-label="Set status for @r.Id">
+                                        @{
+                                            var currentStatus = progress switch
+                                            {
+                                                <= 0 => 0,
+                                                < 40 => 1,
+                                                < 75 => 2,
+                                                < 100 => 3,
+                                                _ => 4
+                                            };
+                                        }
+                                        <option value="0" selected="@(currentStatus == 0 ? "selected" : null)">New</option>
+                                        <option value="1" selected="@(currentStatus == 1 ? "selected" : null)">Received</option>
+                                        <option value="2" selected="@(currentStatus == 2 ? "selected" : null)">In Progress</option>
+                                        <option value="3" selected="@(currentStatus == 3 ? "selected" : null)">Pending Review</option>
+                                        <option value="4" selected="@(currentStatus == 4 ? "selected" : null)">Resolved</option>
+                                        <option value="5">Archived</option>
+                                    </select>
+                                    <button class="btn btn-outline-success btn-sm" type="submit" title="Update status and refresh graph">
+                                        <i class="fas fa-sync" aria-hidden="true"></i>
+                                        <span class="visually-hidden">Update status</span>
+                                    </button>
+                                </div>
+                                <input type="hidden" name="note" value="Status updated by admin" />
+                                <small class="text-muted d-block mt-1">Updates workflow graph</small>
+                            </form>
+
+                            <!-- Progress Slider Form -->
+                            <form asp-controller="Admin"
+                                  asp-action="SetProgress"
+                                  method="post"
+                                  class="progress-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <div class="input-group input-group-sm">
+                                    <label class="input-group-text" for="progress-@r.Id" style="font-size: 0.75rem;">
+                                        <i class="fas fa-sliders-h me-1" aria-hidden="true"></i>
+                                        <span id="progress-value-@r.Id">@progress</span>%
+                                    </label>
+                                    <input type="range"
+                                           class="form-range flex-grow-1 mx-2"
+                                           id="progress-@r.Id"
+                                           name="value"
+                                           min="0"
+                                           max="100"
+                                           value="@progress"
+                                           step="5"
+                                           style="width: 100px;"
+                                           oninput="document.getElementById('progress-value-@r.Id').textContent = this.value"
+                                           aria-label="Set progress for @r.Id">
+                                    <button class="btn btn-outline-primary btn-sm" type="submit" title="Update progress">
+                                        <i class="fas fa-check" aria-hidden="true"></i>
+                                        <span class="visually-hidden">Set progress</span>
+                                    </button>
+                                </div>
+                                <small class="text-muted d-block mt-1">Auto-updates status based on %</small>
+                            </form>
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="admin-actions">
+                            <button type="button"
+                                    class="btn btn-sm btn-icon view-issue-btn"
+                                    data-issue-id="@r.Id"
+                                    title="View details"
+                                    aria-label="View details for issue @r.Id">
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </button>
+
+                            <!-- NEW: History Button -->
+                            <button type="button"
+                                    class="btn btn-sm btn-icon btn-outline-info view-history-btn"
+                                    data-issue-id="@r.Id"
+                                    title="View status history"
+                                    aria-label="View history for issue @r.Id">
+                                <i class="fas fa-history" aria-hidden="true"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination Controls -->
+<div class="pagination-container">
+    <div class="pagination-info">
+        Showing <span id="page-start">1</span>-<span id="page-end">@Math.Min(10, total)</span> of <span id="total-items">@total</span> issues
+    </div>
+    <div class="pagination-controls">
+        <button class="pagination-btn" id="btn-first" aria-label="First page">
+            <i class="fas fa-angle-double-left"></i>
+        </button>
+        <button class="pagination-btn" id="btn-prev" aria-label="Previous page">
+            <i class="fas fa-angle-left"></i>
+        </button>
+        <div class="pagination-page-numbers" id="page-numbers">
+            <button class="pagination-page-btn active" aria-label="Page 1">1</button>
+        </div>
+        <button class="pagination-btn" id="btn-next" aria-label="Next page">
+            <i class="fas fa-angle-right"></i>
+        </button>
+        <button class="pagination-btn" id="btn-last" aria-label="Last page">
+            <i class="fas fa-angle-double-right"></i>
+        </button>
+    </div>
+    <div class="pagination-size-selector">
+        <label for="page-size-select">Items per page:</label>
+        <select id="page-size-select" aria-label="Items per page">
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+        </select>
+    </div>
+</div>
+
+<!-- Issue Details Modal (same as user view) -->
+<div class="modal fade" id="issueDetailsModal" tabindex="-1" aria-labelledby="issueDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="issueDetailsModalLabel">
+                    <i class="fas fa-clipboard-list" aria-hidden="true"></i> Issue Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Loading State -->
+                <div id="modalLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted mt-2">Loading issue details...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="modalError" class="alert alert-danger modal-hidden" role="alert">
+                    <strong>Error:</strong> <span id="modalErrorMessage"></span>
+                </div>
+
+                <!-- Content -->
+                <div id="modalContent" class="modal-hidden">
+                    <div class="issue-detail-grid">
+                        <!-- Location -->
+                        <div class="detail-item">
+                            <div class="detail-label">
+                                <i class="fas fa-map-marker-alt" aria-hidden="true"></i> Location
+                            </div>
+                            <div class="detail-value" id="detailLocation"></div>
+                        </div>
+
+                        <!-- Category -->
+                        <div class="detail-item">
+                            <div class="detail-label">
+                                <i class="fas fa-tag" aria-hidden="true"></i> Category
+                            </div>
+                            <div class="detail-value">
+                                <span class="badge bg-body-secondary text-dark" id="detailCategory"></span>
+                            </div>
+                        </div>
+
+                        <!-- Priority -->
+                        <div class="detail-item">
+                            <div class="detail-label">
+                                <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Priority
+                            </div>
+                            <div class="detail-value">
+                                <span class="badge" id="detailPriority"></span>
+                            </div>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="detail-item">
+                            <div class="detail-label">
+                                <i class="fas fa-chart-bar" aria-hidden="true"></i> Status
+                            </div>
+                            <div class="detail-value">
+                                <span class="badge" id="detailStatus"></span>
+                                <div class="progress progress-height-sm mt-2 modal-hidden" id="detailProgressBar">
+                                    <div class="progress-bar progress-bar-width" role="progressbar" id="detailProgressBarInner"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Created At -->
+                        <div class="detail-item">
+                            <div class="detail-label">
+                                <i class="fas fa-calendar-alt" aria-hidden="true"></i> Created
+                            </div>
+                            <div class="detail-value" id="detailCreatedAt"></div>
+                        </div>
+
+                        <!-- Issue ID -->
+                        <div class="detail-item">
+                            <div class="detail-label">
+                                <i class="fas fa-hashtag" aria-hidden="true"></i> Issue ID
+                            </div>
+                            <div class="detail-value">
+                                <code id="detailId" class="code-small"></code>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Description -->
+                    <div class="detail-section mt-4">
+                        <h6 class="detail-section-title">
+                            <i class="fas fa-file-alt" aria-hidden="true"></i> Description
+                        </h6>
+                        <div class="detail-description" id="detailDescription"></div>
+                    </div>
+
+                    <!-- Attachments -->
+                    <div class="detail-section mt-4 modal-hidden" id="attachmentsSection">
+                        <h6 class="detail-section-title">
+                            <i class="fas fa-paperclip" aria-hidden="true"></i> Attachments
+                        </h6>
+                        <div class="alert alert-info mb-3 alert-small" role="alert">
+                            <strong>Note:</strong> Attachment metadata is tracked, but files are not stored in this demonstration version.
+                        </div>
+                        <div id="attachmentsList" class="attachments-list"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Issue History Modal -->
+<div class="modal fade" id="issueHistoryModal" tabindex="-1" aria-labelledby="issueHistoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="issueHistoryModalLabel">
+                    <i class="fas fa-history me-2"></i> Status History Timeline
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Algorithm Label -->
+                <div class="alert alert-info mb-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Data Structure:</strong> History entries stored as immutable linked list with timestamp tracking
+                </div>
+
+                <!-- Loading State -->
+                <div id="historyLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted mt-2">Loading status history...</p>
+                </div>
+
+                <!-- Error State -->
+                <div id="historyError" class="alert alert-danger modal-hidden" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Failed to load history. Please try again.
+                </div>
+
+                <!-- History Timeline -->
+                <div id="historyContent" class="modal-hidden">
+                    <div class="timeline-container">
+                        <!-- Populated via JavaScript -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-issues-helpers.js" asp-append-version="true"></script>
+    <script src="~/js/admin-issues.js" asp-append-version="true"></script>
+    <script src="~/js/admin-issues-pagination.js" asp-append-version="true"></script>
+    <script src="~/js/admin-issues-history.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,285 @@
+@using CivicConnect.Models.Contracts
+@using CivicConnect.Models.Domain
+@model CivicConnect.Models.ViewModels.Home.HomeIndexVm
+@{
+    ViewData["Title"] = "Welcome";
+    var isAuthed = User?.Identity?.IsAuthenticated ?? false;
+    var isAdmin = isAuthed && User.IsInRole(AppRoles.Admin);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/home.css" asp-append-version="true" />
+}
+
+<div class="container home-page py-3">
+    <!-- HERO -->
+    <section class="home-hero">
+        <div class="home-hero-content">
+            <h1>Report Issues.<br>Track Progress.<br>Build Community.</h1>
+            <p class="lead">CivicConnect makes it easy to report local issues and track their resolution. Join your community in making a difference.</p>
+            <div class="home-hero-cta d-flex flex-wrap gap-2">
+                @if (isAuthed)
+                {
+                    <a class="btn btn-light" asp-controller="Issues" asp-action="Create">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16" style="vertical-align: -3px;">
+                            <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                        </svg>
+                        Report an Issue
+                    </a>
+                    <a class="btn btn-outline-light" asp-controller="Issues" asp-action="Index">View My Issues</a>
+                    @if (isAdmin)
+                    {
+                        <a class="btn btn-outline-light" asp-controller="Admin" asp-action="Issues">Admin Dashboard</a>
+                    }
+                }
+                else
+                {
+                    <a class="btn btn-light" asp-controller="Account" asp-action="Register">Get Started Free</a>
+                    <a class="btn btn-outline-light" asp-controller="Account" asp-action="Login">Sign In</a>
+                }
+            </div>
+        </div>
+    </section>
+
+    <!-- UPCOMING EVENTS -->
+    @if (Model.UpcomingEvents.Any())
+    {
+        <section class="home-events-section">
+            <div class="events-section-header">
+                <h2>Upcoming Events</h2>
+                <a href="@Url.Action("Index", "Events")" class="events-view-all">
+                    View All
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/>
+                    </svg>
+                </a>
+            </div>
+
+            <div class="events-carousel-wrapper">
+                <div class="events-carousel-track" id="eventsCarousel">
+                    @foreach (var evt in Model.UpcomingEvents.Take(5))
+                    {
+                        <div class="event-card-featured">
+                            <div class="event-card-inner">
+                                @if (evt.HasImage)
+                                {
+                                    <div class="event-featured-image" style="background-image: url('@evt.ImagePath')"></div>
+                                }
+                                else
+                                {
+                                    <div class="event-featured-image event-featured-no-image">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="currentColor" viewBox="0 0 16 16">
+                                            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM2 2a1 1 0 0 0-1 1v1h14V3a1 1 0 0 0-1-1H2zm13 3H1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5z"/>
+                                        </svg>
+                                    </div>
+                                }
+
+                                <div class="event-featured-badge">
+                                    <div class="event-badge-day">@evt.StartsAt.Day</div>
+                                    <div class="event-badge-month">@evt.StartsAt.ToString("MMM").ToUpper()</div>
+                                </div>
+
+                                <div class="event-featured-content">
+                                    <h3 class="event-featured-title">@evt.Title</h3>
+
+                                    <div class="event-featured-meta">
+                                        <div class="event-meta-item">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                                <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                                            </svg>
+                                            <span>@evt.StartsAt.ToString("h:mm tt")</span>
+                                        </div>
+                                        @if (evt.HasLocation)
+                                        {
+                                            <div class="event-meta-item">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                                    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+                                                </svg>
+                                                <span>@evt.Location</span>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (Model.UpcomingEvents.Count > 1)
+                {
+                    <button class="carousel-control carousel-control-prev" id="carouselPrev">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0z"/>
+                        </svg>
+                    </button>
+                    <button class="carousel-control carousel-control-next" id="carouselNext">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708z"/>
+                        </svg>
+                    </button>
+
+                    <div class="carousel-indicators" id="carouselDots">
+                        @for (int i = 0; i < Math.Min(Model.UpcomingEvents.Count, 5); i++)
+                        {
+                            <button class="carousel-indicator @(i == 0 ? "active" : "")" data-index="@i"></button>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    <!-- STATS -->
+    <section class="home-stats">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="home-stat-item">
+                    <div class="home-stat-number">500+</div>
+                    <div class="home-stat-label">Issues Reported</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="home-stat-item">
+                    <div class="home-stat-number">85%</div>
+                    <div class="home-stat-label">Resolution Rate</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="home-stat-item">
+                    <div class="home-stat-number">24hrs</div>
+                    <div class="home-stat-label">Avg Response Time</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="home-features">
+        <h2 class="home-section-title text-center">Why Choose CivicConnect?</h2>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="home-feature-card">
+                    <div class="home-feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576 6.636 10.07Zm6.787-8.201L1.591 6.602l4.339 2.76 7.494-7.493Z"/>
+                        </svg>
+                    </div>
+                    <h3 class="home-feature-title">Fast & Easy Reporting</h3>
+                    <p class="home-feature-desc">Report issues in seconds with our streamlined form. Add photos, location, and details quickly from any device.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="home-feature-card">
+                    <div class="home-feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5v-2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="home-feature-title">Real-Time Tracking</h3>
+                    <p class="home-feature-desc">Monitor your reports from submission to resolution. Get updates as your issue moves through the workflow.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="home-feature-card">
+                    <div class="home-feature-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7Zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.784 6A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216Z"/>
+                        </svg>
+                    </div>
+                    <h3 class="home-feature-title">Community Impact</h3>
+                    <p class="home-feature-desc">Join others making a difference. Your reports help improve your community for everyone.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="home-how-it-works">
+        <h2 class="home-section-title text-center mb-3">How It Works</h2>
+        <div class="row g-3">
+            <div class="col-md-3 col-6">
+                <div class="home-step-card">
+                    <div class="home-step-number">1</div>
+                    <h4 class="home-step-title">Sign Up</h4>
+                    <p class="home-step-desc">Create your free account in under a minute</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="home-step-card">
+                    <div class="home-step-number">2</div>
+                    <h4 class="home-step-title">Report Issue</h4>
+                    <p class="home-step-desc">Describe the problem and add a photo</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="home-step-card">
+                    <div class="home-step-number">3</div>
+                    <h4 class="home-step-title">Track Progress</h4>
+                    <p class="home-step-desc">Monitor status updates in real-time</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="home-step-card">
+                    <div class="home-step-number">4</div>
+                    <h4 class="home-step-title">See Results</h4>
+                    <p class="home-step-desc">Watch as your community improves</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- COMMUNITY EVENTS -->
+    <section class="home-coming-soon">
+        <h2 class="home-section-title text-center">Stay Connected</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <a href="@Url.Action("Index", "Events")" class="home-soon-card home-soon-card-link" style="text-decoration: none; display: block;">
+                    <span class="home-soon-badge" style="background: var(--cc-accent);">LIVE</span>
+                    <div class="home-soon-icon">
+                        <i class="fas fa-bullhorn" style="color: var(--cc-accent);"></i>
+                    </div>
+                    <h3 class="home-soon-title">Community Events</h3>
+                    <p class="home-soon-desc">Stay informed about community clean-ups, town halls, and local announcements. View all upcoming events now.</p>
+                    <div class="mt-3">
+                        <span class="btn btn-sm btn-primary">View Events →</span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-6">
+                <div class="home-soon-card">
+                    <span class="home-soon-badge bg-success">New</span>
+                    <div class="home-soon-icon">
+                        <i class="fas fa-compass" style="color: var(--cc-primary);"></i>
+                    </div>
+                    <h3 class="home-soon-title">Service Request Status</h3>
+                    <p class="home-soon-desc">Track municipal ticket numbers and receive live status updates on your service requests.</p>
+                    <a class="btn btn-sm btn-outline-primary mt-2" asp-controller="ServiceRequest" asp-action="Index">View Status →</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="home-cta">
+        <h2>Ready to Make a Difference?</h2>
+        <p>Join your community in reporting and resolving local issues. It only takes a minute to get started.</p>
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+            @if (isAuthed)
+            {
+                <a class="btn btn-primary" asp-controller="Issues" asp-action="Create">Report Your First Issue</a>
+                <a class="btn btn-outline-secondary" asp-controller="Issues" asp-action="Index">View My Issues</a>
+            }
+            else
+            {
+                <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Get Started Free</a>
+                <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Sign In</a>
+            }
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/home-events-carousel.js" asp-append-version="true"></script>
+}

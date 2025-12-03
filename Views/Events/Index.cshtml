@@ -1,0 +1,784 @@
+@model CivicConnect.Models.ViewModels.Events.EventsIndexVm
+@{
+    ViewData["Title"] = "Events";
+    ViewData["BodyClass"] = "events-page-body";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/events.css" asp-append-version="true" />
+}
+
+<div id="eventsAntiForgeryToken" hidden>
+    @Html.AntiForgeryToken()
+</div>
+
+<!-- Header Card -->
+<div class="events-header-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1>Community Events</h1>
+            <p class="lead mb-0">Stay connected with what's happening in your community</p>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Events Section -->
+<section class="events-section">
+    <div class="events-section-header">
+        <h2>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: -4px;">
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM2 2a1 1 0 0 0-1 1v1h14V3a1 1 0 0 0-1-1H2zm13 3H1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5z"/>
+            </svg>
+            Upcoming Events
+        </h2>
+        <span class="events-count">@Model.UpcomingEvents.Count @(Model.UpcomingEvents.Count == 1 ? "event" : "events")</span>
+    </div>
+
+    <div class="events-filter-bar" role="region" aria-label="Filter upcoming events">
+        <div class="events-filter-field">
+            <label for="eventsFilterSearch" class="form-label">Search</label>
+            <input type="search"
+                   id="eventsFilterSearch"
+                   class="form-control"
+                   placeholder="Search by title, venue, or keyword"
+                   autocomplete="off" />
+        </div>
+        <div class="events-filter-field">
+            <label for="eventsFilterCategory" class="form-label">Category</label>
+            <select id="eventsFilterCategory" class="form-select" aria-invalid="false">
+                <option value="">All categories</option>
+                @foreach (var category in Model.CategoryFilters)
+                {
+                    <option value="@category">@category</option>
+                }
+            </select>
+        </div>
+        <div class="events-filter-field">
+            <label for="eventsFilterStart" class="form-label">From date</label>
+            <input type="date"
+                   id="eventsFilterStart"
+                   class="form-control"
+                   min="@Model.UpcomingMinDateIso"
+                   max="@Model.UpcomingMaxDateIso" />
+        </div>
+        <div class="events-filter-field">
+            <label for="eventsFilterEnd" class="form-label">To date</label>
+            <input type="date"
+                   id="eventsFilterEnd"
+                   class="form-control"
+                   min="@Model.UpcomingMinDateIso"
+                   max="@Model.UpcomingMaxDateIso" />
+        </div>
+        <div class="events-filter-actions">
+            <button type="button" class="btn btn-outline-primary" id="eventsFilterUndo" disabled>
+                Undo last change
+            </button>
+            <button type="button" class="btn btn-outline-secondary" id="eventsFilterReset">
+                Reset filters
+            </button>
+        </div>
+    </div>
+
+    <div class="events-filter-summary" id="eventsFilterSummary" aria-live="polite">
+        Showing @Model.UpcomingEvents.Count @(Model.UpcomingEvents.Count == 1 ? "upcoming event" : "upcoming events")
+    </div>
+
+    <section class="events-section events-recommendations" id="eventsRecommendationsSection" style="display:@(Model.RecommendedEvents.Any() ? "block" : "none")">
+        <div class="events-section-header">
+            <h2>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: -4px;">
+                    <path d="M8 0a8 8 0 0 1 8 8c0 3.866-2.738 8-8 8S0 11.866 0 8a8 8 0 0 1 8-8zm0 1.5A6.5 6.5 0 1 0 8 14.5 6.5 6.5 0 0 0 8 1.5zm0 2a.75.75 0 0 1 .75.75v2.69l1.98 1.98a.75.75 0 1 1-1.06 1.06L7.47 7.72A.75.75 0 0 1 7.25 7V4.25A.75.75 0 0 1 8 3.5z" />
+                </svg>
+                Recommended For You
+            </h2>
+        </div>
+        <div class="events-grid events-grid-recommendations" id="eventsRecommendationsContainer">
+            @foreach (var recommended in Model.RecommendedEvents)
+            {
+                <article class="event-card event-card-recommendation"
+                         data-recommendation-card
+                         data-category="@recommended.Category"
+                         data-search="@recommended.SearchIndex"
+                         data-start="@recommended.StartsAt.ToString("o")">
+                    @if (recommended.HasImage)
+                    {
+                        <div class="event-image" style="background-image: url('@recommended.ImagePath')"></div>
+                    }
+                    else
+                    {
+                        <div class="event-image-placeholder">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4V.5zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2z" />
+                            </svg>
+                        </div>
+                    }
+                    <div class="event-content">
+                        <div class="event-date-badge">
+                            <span class="event-date-text">@recommended.StartsAt.ToString("MMM dd, yyyy")</span>
+                        </div>
+                        <h3 class="event-title">@recommended.Title</h3>
+                        <div class="event-category-badge">
+                            <span>@recommended.Category</span>
+                        </div>
+                        @if (recommended.HasLocation)
+                        {
+                            <p class="event-location">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" />
+                                </svg>
+                                @recommended.Location
+                            </p>
+                        }
+                        <p class="event-time">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z" />
+                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z" />
+                            </svg>
+                            @recommended.StartsAt.ToString("MMM dd, yyyy h:mm tt")
+                        </p>
+                    </div>
+                </article>
+            }
+        </div>
+        <div class="events-filter-empty" id="eventsRecommendationsEmpty" style="display:@(Model.RecommendedEvents.Any() ? "none" : "block")">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM2 2a1 1 0 0 0-1 1v1h14V3a1 1 0 0 0-1-1H2zm13 3H1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5z" />
+            </svg>
+            <p class="mb-1">We’ll suggest events here as you explore.</p>
+            <p class="mb-0 text-muted">Try searching or filtering to tailor recommendations.</p>
+        </div>
+    </section>
+
+    <div class="events-filter-empty" id="eventsFilterEmpty" style="display:none;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM2 2a1 1 0 0 0-1 1v1h14V3a1 1 0 0 0-1-1H2zm13 3H1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5z"/>
+        </svg>
+        <p class="mb-1">No events match the current filters.</p>
+        <p class="mb-0 text-muted">Try adjusting the date range or choose a different category.</p>
+    </div>
+
+    @if (Model.UpcomingEvents.Any())
+    {
+        <div class="events-grid" id="upcomingEventsGrid">
+            @foreach (var evt in Model.UpcomingEvents)
+            {
+                <div class="event-card"
+                     id="event-@evt.Id"
+                     data-event-card
+                     data-event-id="@evt.Id"
+                     data-category="@evt.Category"
+                     data-search="@evt.SearchIndex"
+                     data-start="@evt.StartsAt.ToString("o")"
+                     data-end="@(evt.EndsAt?.ToString("o") ?? string.Empty)">
+                        @if (evt.HasImage)
+                        {
+                            <div class="event-image" style="background-image: url('@evt.ImagePath')"></div>
+                        }
+                        else
+                        {
+                        <div class="event-image-placeholder">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4V.5zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2z"/>
+                            </svg>
+                        </div>
+                    }
+
+                        <div class="event-content">
+                            <div class="event-date-badge">
+                                <span class="event-date-text">@evt.StartsAt.ToString("MMM dd, yyyy")</span>
+                            </div>
+
+                            <h3 class="event-title">@evt.Title</h3>
+                            <div class="event-category-badge">
+                                <span>@evt.Category</span>
+                            </div>
+
+                            @if (evt.HasLocation)
+                            {
+                            <p class="event-location">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+                                </svg>
+                                @evt.Location
+                            </p>
+                        }
+
+                        @if (evt.HasDescription)
+                        {
+                            <p class="event-description">@evt.Description</p>
+                        }
+
+                        <div class="event-time">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                            </svg>
+                            @evt.StartsAt.ToString("MMM dd, yyyy h:mm tt")
+                            @if (evt.EndsAt.HasValue)
+                            {
+                                <text> - @evt.EndsAt.Value.ToString("MMM dd, yyyy h:mm tt")</text>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="events-empty">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM2 2a1 1 0 0 0-1 1v1h14V3a1 1 0 0 0-1-1H2zm13 3H1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5z"/>
+            </svg>
+            <h3>No upcoming events</h3>
+            <p>Check back soon for new community events and announcements</p>
+        </div>
+    }
+</section>
+
+<!-- Recent/Past Events Section -->
+@if (Model.RecentEvents.Any())
+{
+    <section class="events-section">
+        <div class="events-section-header">
+            <h2>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 16 16" style="vertical-align: -4px;">
+                    <path d="M11 6.5a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1zm-3 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1zm-5 3a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1zm3 0a.5.5 0 0 1 .5-.5h1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1-.5-.5v-1z"/>
+                    <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5zM2 2a1 1 0 0 0-1 1v1h14V3a1 1 0 0 0-1-1H2zm13 3H1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5z"/>
+                </svg>
+                Recent Events
+            </h2>
+            <span class="events-count">@Model.RecentEvents.Count @(Model.RecentEvents.Count == 1 ? "event" : "events")</span>
+        </div>
+
+        <div class="events-grid events-grid-recent" id="recentEventsGrid">
+            @foreach (var evt in Model.RecentEvents)
+            {
+                <div class="event-card event-card-past"
+                     id="event-@evt.Id"
+                     data-event-card
+                     data-event-id="@evt.Id"
+                     data-category="@evt.Category"
+                     data-search="@evt.SearchIndex"
+                     data-start="@evt.StartsAt.ToString("o")"
+                     data-end="@(evt.EndsAt?.ToString("o") ?? string.Empty)">
+                    @if (evt.HasImage)
+                    {
+                        <div class="event-image" style="background-image: url('@evt.ImagePath')"></div>
+                    }
+                    else
+                    {
+                        <div class="event-image-placeholder">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4V.5zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2z"/>
+                            </svg>
+                        </div>
+                    }
+
+                    <div class="event-content">
+                        <div class="event-date-badge">
+                            <span class="event-date-text">@evt.StartsAt.ToString("MMM dd, yyyy")</span>
+                        </div>
+
+                        <h3 class="event-title">@evt.Title</h3>
+                        <div class="event-category-badge">
+                            <span>@evt.Category</span>
+                        </div>
+
+                        @if (evt.HasLocation)
+                        {
+                            <p class="event-location">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+                                </svg>
+                                @evt.Location
+                            </p>
+                        }
+
+                        <div class="event-time">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                                <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                            </svg>
+                            @evt.StartsAt.ToString("MMM dd, yyyy h:mm tt")
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const upcomingGrid = document.getElementById('upcomingEventsGrid');
+            const upcomingCards = upcomingGrid ? Array.from(upcomingGrid.querySelectorAll('[data-event-card]')) : [];
+            const totalUpcoming = upcomingCards.length;
+            const recommendationsSection = document.getElementById('eventsRecommendationsSection');
+            const recommendationsContainer = document.getElementById('eventsRecommendationsContainer');
+            const recommendationsEmpty = document.getElementById('eventsRecommendationsEmpty');
+            const antiForgeryInput = document.querySelector('#eventsAntiForgeryToken input[name="__RequestVerificationToken"]');
+
+            const filters = {
+                search: document.getElementById('eventsFilterSearch'),
+                category: document.getElementById('eventsFilterCategory'),
+                start: document.getElementById('eventsFilterStart'),
+                end: document.getElementById('eventsFilterEnd'),
+                undo: document.getElementById('eventsFilterUndo'),
+                reset: document.getElementById('eventsFilterReset'),
+                summary: document.getElementById('eventsFilterSummary'),
+                empty: document.getElementById('eventsFilterEmpty')
+            };
+            const searchClearButton = document.querySelector('[data-clear-search]');
+
+            const filterState = {
+                search: '',
+                category: '',
+                start: null,
+                end: null
+            };
+            // Stack that tracks the previous filter states so the user can undo changes (LIFO behaviour)
+            const filterHistory = [];
+            const MAX_HISTORY = 20;
+            let telemetryTimer = null;
+
+            function parseDate(value) {
+                if (!value) return null;
+                const parsed = new Date(value);
+                return Number.isNaN(parsed.getTime()) ? null : parsed;
+            }
+
+            function formatDateForInput(date) {
+                if (!date) return '';
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            function cloneState(state) {
+                return {
+                    search: state.search,
+                    category: state.category,
+                    start: state.start ? new Date(state.start.getTime()) : null,
+                    end: state.end ? new Date(state.end.getTime()) : null
+                };
+            }
+
+            function recordStateForUndo() {
+                filterHistory.push(cloneState(filterState));
+                if (filterHistory.length > MAX_HISTORY) {
+                    filterHistory.shift();
+                }
+                updateUndoButton();
+            }
+
+            function updateUndoButton() {
+                if (!filters.undo) return;
+                filters.undo.disabled = filterHistory.length === 0;
+            }
+
+            function applyStateFromUndo(previous) {
+                if (!previous) return;
+
+                filterState.search = previous.search;
+                filterState.category = previous.category;
+                filterState.start = previous.start ? new Date(previous.start.getTime()) : null;
+                filterState.end = previous.end ? new Date(previous.end.getTime()) : null;
+
+                if (filters.search) {
+                    filters.search.value = previous.search;
+                    toggleSearchClearButton(previous.search);
+                }
+                if (filters.category) {
+                    filters.category.value = previous.category;
+                }
+                if (filters.start) {
+                    filters.start.value = previous.start ? formatDateForInput(previous.start) : '';
+                }
+                if (filters.end) {
+                    filters.end.value = previous.end ? formatDateForInput(previous.end) : '';
+                }
+
+                applyFilters();
+                queueTelemetryUpdate();
+            }
+
+            function updateSummary(visibleCount) {
+                if (!filters.summary) return;
+                if (totalUpcoming === 0) {
+                    filters.summary.textContent = 'No upcoming events available right now.';
+                    return;
+                }
+
+                const totalText = `${totalUpcoming} ${totalUpcoming === 1 ? 'upcoming event' : 'upcoming events'}`;
+                const visibleText = `${visibleCount} ${visibleCount === 1 ? 'event' : 'events'}`;
+                filters.summary.innerHTML = `Showing <strong>${visibleText}</strong> out of ${totalText}`;
+            }
+
+            function applyFilters() {
+                if (upcomingCards.length === 0) {
+                    updateSummary(0);
+                    filterRecommendations();
+                    return 0;
+                }
+
+                let visibleCount = 0;
+
+                upcomingCards.forEach(card => {
+                    const cardSearch = (card.dataset.search || '').toLowerCase();
+                    const cardCategory = (card.dataset.category || '').toLowerCase();
+                    const cardStartRaw = card.dataset.start ? new Date(card.dataset.start) : null;
+
+                    const isVisible = matchesCurrentFilters(cardSearch, cardCategory, cardStartRaw);
+                    card.classList.toggle('event-card--hidden', !isVisible);
+
+                    if (isVisible) {
+                        visibleCount++;
+                    }
+                });
+
+                updateSummary(visibleCount);
+
+                if (filters.empty) {
+                    filters.empty.style.display = visibleCount === 0 ? 'block' : 'none';
+                }
+
+                filterRecommendations();
+
+                return visibleCount;
+            }
+
+            if (filters.search) {
+                filters.search.addEventListener('input', function () {
+                    const nextSearch = this.value.trim();
+                    if (nextSearch === filterState.search) {
+                        toggleSearchClearButton(nextSearch);
+                        return;
+                    }
+                    recordStateForUndo();
+                    filterState.search = nextSearch;
+                    toggleSearchClearButton(this.value);
+                    applyFilters();
+                    queueTelemetryUpdate();
+                });
+            }
+            if (searchClearButton) {
+                toggleSearchClearButton(filters.search ? filters.search.value : '');
+                searchClearButton.addEventListener('click', function () {
+                    if (!filters.search) return;
+                    if (filterState.search) {
+                        recordStateForUndo();
+                    }
+                    filters.search.value = '';
+                    filterState.search = '';
+                    toggleSearchClearButton('');
+                    filters.search.focus();
+                    applyFilters();
+                    queueTelemetryUpdate();
+                });
+            }
+
+            if (filters.category) {
+                filters.category.addEventListener('change', function () {
+                    if (this.value.trim() === filterState.category) {
+                        return;
+                    }
+                    recordStateForUndo();
+                    filterState.category = this.value.trim();
+                    applyFilters();
+                    queueTelemetryUpdate();
+                });
+            }
+
+            if (filters.start) {
+                filters.start.addEventListener('change', function () {
+                    const nextStart = parseDate(this.value);
+                    const currentStart = filterState.start;
+                    const sameStart = (!nextStart && !currentStart) ||
+                        (nextStart && currentStart && nextStart.getTime() === currentStart.getTime());
+                    if (sameStart) {
+                        return;
+                    }
+                    recordStateForUndo();
+                    filterState.start = nextStart;
+                    applyFilters();
+                    queueTelemetryUpdate();
+                });
+            }
+
+            if (filters.end) {
+                filters.end.addEventListener('change', function () {
+                    const nextEnd = parseDate(this.value);
+                    const currentEnd = filterState.end;
+                    const sameEnd = (!nextEnd && !currentEnd) ||
+                        (nextEnd && currentEnd && nextEnd.getTime() === currentEnd.getTime());
+                    if (sameEnd) {
+                        return;
+                    }
+                    recordStateForUndo();
+                    filterState.end = nextEnd;
+                    applyFilters();
+                    queueTelemetryUpdate();
+                });
+            }
+
+            if (filters.reset) {
+                filters.reset.addEventListener('click', function () {
+                    if (!filterState.search && !filterState.category && !filterState.start && !filterState.end) {
+                        return;
+                    }
+                    recordStateForUndo();
+                    filterState.search = '';
+                    filterState.category = '';
+                    filterState.start = null;
+                    filterState.end = null;
+
+                if (filters.search) filters.search.value = '';
+                if (filters.category) filters.category.value = '';
+                if (filters.start) filters.start.value = '';
+                if (filters.end) filters.end.value = '';
+                toggleSearchClearButton('');
+
+                applyFilters();
+                queueTelemetryUpdate();
+            });
+            }
+
+            if (filters.undo) {
+                filters.undo.addEventListener('click', function () {
+                    if (filterHistory.length === 0) return;
+                    const previous = filterHistory.pop();
+                    updateUndoButton();
+                    applyStateFromUndo(previous);
+                });
+            }
+
+            applyFilters();
+            queueTelemetryUpdate();
+            updateUndoButton();
+
+            document.querySelectorAll('.event-card').forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    card.style.cursor = 'pointer';
+                });
+            });
+
+            let hash = window.location.hash ? window.location.hash.replace('#', '') : '';
+            try {
+                hash = decodeURIComponent(hash);
+            } catch (err) {
+                // Ignore malformed hash values
+            }
+
+            if (hash) {
+                const target = document.getElementById(hash);
+                if (target) {
+                    target.classList.add('event-card--highlight');
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => target.classList.remove('event-card--highlight'), 4000);
+                }
+            }
+
+            function getVisibleEventIds(limit = 5) {
+                const visibleIds = [];
+                upcomingCards.forEach(card => {
+                    if (!card.classList.contains('event-card--hidden') && card.dataset.eventId) {
+                        visibleIds.push(card.dataset.eventId);
+                    }
+                });
+                return visibleIds.slice(0, limit);
+            }
+
+            function queueTelemetryUpdate() {
+                if (telemetryTimer) {
+                    clearTimeout(telemetryTimer);
+                }
+                telemetryTimer = setTimeout(sendSearchTelemetry, 400);
+            }
+
+            function sendSearchTelemetry() {
+                const payload = {
+                    searchTerm: filterState.search,
+                    category: filterState.category,
+                    visibleEventIds: getVisibleEventIds()
+                };
+
+                fetch('/Events/RecordSearch', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': antiForgeryInput ? antiForgeryInput.value : ''
+                    },
+                    body: JSON.stringify(payload)
+                })
+                    .then(res => res && res.ok ? res.json() : null)
+                    .then(data => {
+                        if (!data || !Array.isArray(data.recommendations)) return;
+                        renderRecommendations(data.recommendations);
+                    })
+                    .catch(() => { /* ignore telemetry errors */ });
+            }
+
+            function renderRecommendations(items) {
+                if (!recommendationsSection || !recommendationsContainer || !recommendationsEmpty) return;
+
+                if (!items || items.length === 0) {
+                    recommendationsContainer.innerHTML = '';
+                    recommendationsSection.style.display = 'none';
+                    recommendationsEmpty.style.display = 'block';
+                    return;
+                }
+
+                recommendationsSection.style.display = 'block';
+                recommendationsEmpty.style.display = 'none';
+
+                const cards = items.map(item => buildRecommendationCard(item)).join('');
+                recommendationsContainer.innerHTML = cards;
+                filterRecommendations();
+            }
+
+            function buildRecommendationCard(item) {
+                const hasImage = Boolean(item.imagePath);
+                const dateLabel = item.dateLabel ? escapeHtml(item.dateLabel) : '';
+                const timeLabel = item.timeLabel ? escapeHtml(item.timeLabel) : '';
+                const imageHtml = hasImage
+                    ? `<div class="event-image" style="background-image: url('${escapeAttribute(item.imagePath)}')"></div>`
+                    : `<div class="event-image-placeholder">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M4 .5a.5.5 0 0 0-1 0V1H2a2 2 0 0 0-2 2v1h16V3a2 2 0 0 0-2-2h-1V.5a.5.5 0 0 0-1 0V1H4V.5zM16 14V5H0v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2z"/>
+                        </svg>
+                    </div>`;
+
+                const locationHtml = item.location
+                    ? `<p class="event-location">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>
+                        </svg>
+                        ${escapeHtml(item.location)}
+                    </p>`
+                    : '';
+
+                const descriptionHtml = item.description
+                    ? `<p class="event-description">${escapeHtml(item.description)}</p>`
+                    : '';
+
+                return `
+                    <article class="event-card event-card-recommendation"
+                             data-recommendation-card
+                             data-rec-id="${item.id}"
+                             data-category="${escapeAttribute(item.category)}"
+                             data-search="${escapeAttribute(item.searchIndex || '')}"
+                             data-start="${escapeAttribute(item.startIso || '')}">
+                        ${imageHtml}
+                        <div class="event-content">
+                            <div class="event-date-badge">
+                                <span class="event-date-text">${dateLabel}</span>
+                            </div>
+                            <h3 class="event-title">${escapeHtml(item.title)}</h3>
+                            <div class="event-category-badge">
+                                <span>${escapeHtml(item.category)}</span>
+                            </div>
+                            ${locationHtml}
+                            <p class="event-time">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+                                    <path d="M8 3.5a.5.5 0 0 0-1 0V9a.5.5 0 0 0 .252.434l3.5 2a.5.5 0 0 0 .496-.868L8 8.71V3.5z"/>
+                                    <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16zm7-8A7 7 0 1 1 1 8a7 7 0 0 1 14 0z"/>
+                                </svg>
+                                ${timeLabel}
+                            </p>
+                            ${descriptionHtml}
+                        </div>
+                    </article>
+                `;
+            }
+
+            function escapeHtml(value) {
+                if (value == null) return '';
+                return value
+                    .toString()
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            function escapeAttribute(value) {
+                return escapeHtml(value).replace(/"/g, '&quot;');
+            }
+
+            function toggleSearchClearButton(value) {
+                if (!searchClearButton) return;
+                if (value && value.trim().length > 0) {
+                    searchClearButton.classList.add('is-visible');
+                } else {
+                    searchClearButton.classList.remove('is-visible');
+                }
+            }
+
+            function matchesCurrentFilters(cardSearch, cardCategory, cardStartRaw) {
+                const searchTerm = filterState.search.toLowerCase();
+                const category = filterState.category.toLowerCase();
+                const startDate = filterState.start;
+                const endDate = filterState.end;
+
+                const matchesSearch = !searchTerm || cardSearch.includes(searchTerm);
+                const matchesCategory = !category || cardCategory === category;
+
+                let matchesStart = true;
+                let matchesEnd = true;
+
+                if (startDate && cardStartRaw) {
+                    matchesStart = cardStartRaw >= startDate;
+                } else if (startDate) {
+                    matchesStart = false;
+                }
+
+                if (endDate && cardStartRaw) {
+                    matchesEnd = cardStartRaw <= endDate;
+                } else if (endDate) {
+                    matchesEnd = false;
+                }
+
+                return matchesSearch && matchesCategory && matchesStart && matchesEnd;
+            }
+
+            function filterRecommendations() {
+                if (!recommendationsSection || !recommendationsContainer) return;
+
+                const cards = Array.from(recommendationsContainer.querySelectorAll('[data-recommendation-card]'));
+                if (cards.length === 0) {
+                    return;
+                }
+
+                let visibleCount = 0;
+                cards.forEach(card => {
+                    const cardSearch = (card.dataset.search || '').toLowerCase();
+                    const cardCategory = (card.dataset.category || '').toLowerCase();
+                    const cardStartRaw = card.dataset.start ? new Date(card.dataset.start) : null;
+
+                    const isVisible = matchesCurrentFilters(cardSearch, cardCategory, cardStartRaw);
+                    card.classList.toggle('event-card--hidden', !isVisible);
+
+                    if (isVisible) {
+                        visibleCount++;
+                    }
+                });
+
+                if (visibleCount === 0) {
+                    if (recommendationsEmpty) {
+                        recommendationsEmpty.style.display = 'block';
+                    }
+                    recommendationsSection.style.display = 'block';
+                } else {
+                    if (recommendationsEmpty) {
+                        recommendationsEmpty.style.display = 'none';
+                    }
+                    recommendationsSection.style.display = 'block';
+                }
+            }
+        })();
+    </script>
+}
